@@ -1,0 +1,50 @@
+# API
+fastapi
+uvicorn[standard]
+pydantic
+pydantic[email]
+email-validator
+python-multipart
+
+# Configuration
+python-dotenv
+
+# Data
+pandas
+numpy
+
+# Machine Learning
+scikit-learn
+sentence-transformers
+joblib
+
+# Génération
+httpx
+
+# Lecture à voix haute (voix dans backend/models/voices, voir README)
+piper-tts
+
+# RAG
+chromadb
+langchain
+langchain-community
+langchain-text-splitters
+pypdf
+
+# Base de données
+sqlalchemy
+
+# Interface
+streamlit
+requests
+
+# Visualisation
+matplotlib
+seaborn
+
+# Notebooks
+jupyter
+ipykernel
+
+# Tests
+pytest
