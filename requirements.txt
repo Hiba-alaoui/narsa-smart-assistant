@@ -14,7 +14,7 @@ pandas
 numpy
 
 # Machine Learning
-scikit-learn
+scikit-learn==1.9.0
 sentence-transformers
 joblib
 
