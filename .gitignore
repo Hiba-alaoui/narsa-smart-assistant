@@ -44,3 +44,8 @@ backend/models/voices/
 /reports/
 *.jtl
 *.log
+
+# JavaScript testing
+node_modules/
+playwright-report/
+test-results/
