@@ -108,6 +108,9 @@ class FakeSMTP:
         self.port = port
         self.timeout = timeout
         self.ssl_direct = context is not None
+        if context is not None:
+            assert context.verify_mode == ssl.CERT_REQUIRED
+            assert context.check_hostname is True
         self.calls: list[str] = []
         self.login_arguments: tuple[str, str] | None = None
         self.message: Any = None
@@ -128,6 +131,8 @@ class FakeSMTP:
         context: ssl.SSLContext | None = None,
     ) -> None:
         assert context is not None, "STARTTLS doit être négocié avec un contexte SSL."
+        assert context.verify_mode == ssl.CERT_REQUIRED
+        assert context.check_hostname is True
         self.calls.append("starttls")
 
     def login(self, username: str, password: str) -> None:

@@ -451,6 +451,17 @@
     reference() {
       return localStorage.getItem("narsa-journey");
     },
+    saveReference(reference) {
+      if (
+        typeof reference === "string" &&
+        reference.length === 16 &&
+        /^PARC-[0-9]{4}-[A-HJ-NP-Z2-9]{6}$/.test(reference)
+      ) {
+        localStorage.setItem("narsa-journey", reference);
+      } else {
+        localStorage.removeItem("narsa-journey");
+      }
+    },
 
     async plan(goal) {
       const hint = $("#problem-hint");
@@ -483,10 +494,7 @@
         hint.textContent = "";
         $("#problem-input").value = "";
         this.current = data.journey;
-        localStorage.setItem(
-          "narsa-journey",
-          data.journey.reference
-        );
+        this.saveReference(data.journey.reference);
         navigate("parcours");
         this.render();
       } catch (error) {
@@ -508,10 +516,7 @@
         );
 
         this.current = data;
-        localStorage.setItem(
-          "narsa-journey",
-          data.reference
-        );
+        this.saveReference(data.reference);
         this.render();
       } catch (error) {
         window.alert(error.message);
@@ -520,15 +525,21 @@
 
     async load(reference) {
       try {
+        const normalizedReference =
+          typeof reference === "string"
+            ? reference.trim().toUpperCase()
+            : "";
+
+        if (!/^PARC-[0-9]{4}-[A-HJ-NP-Z2-9]{6}$/.test(normalizedReference)) {
+          throw new Error("Référence de parcours invalide.");
+        }
+
         const data = await apiRequest(
-          "/journeys/" + encodeURIComponent(reference)
+          "/journeys/" + encodeURIComponent(normalizedReference)
         );
 
         this.current = data;
-        localStorage.setItem(
-          "narsa-journey",
-          data.reference
-        );
+        this.saveReference(data.reference);
       } catch (error) {
         this.current = null;
         localStorage.removeItem("narsa-journey");
@@ -1037,11 +1048,19 @@
       this.messages = $("#chat-messages");
       this.input = $("#chat-input");
 
-      this.sessionId =
-        localStorage.getItem("narsa-session-id") ||
-        "web-" +
-          Math.random().toString(36).slice(2, 10) +
-          Date.now().toString(36);
+      this.sessionId = localStorage.getItem("narsa-session-id");
+
+      if (!this.sessionId) {
+        const randomBytes = new Uint8Array(16);
+        window.crypto.getRandomValues(randomBytes);
+
+        this.sessionId =
+          "web-" +
+          Array.from(randomBytes, (byte) =>
+            byte.toString(16).padStart(2, "0")
+          ).join("");
+      }
+
       localStorage.setItem(
         "narsa-session-id",
         this.sessionId
@@ -2791,11 +2810,12 @@
         this.renderRecent(data.recent || []);
         this.loadInsights(days);
       } catch (error) {
+
         if (!this.handleAuthError(error)) {
-          $("#kpis").innerHTML =
-            '<p class="alert">' +
-            escapeHtml(error.message) +
-            "</p>";
+          const alert = document.createElement("p");
+          alert.className = "alert";
+          alert.textContent = String(error.message ?? "");
+          $("#kpis").replaceChildren(alert);
         }
       }
     },
