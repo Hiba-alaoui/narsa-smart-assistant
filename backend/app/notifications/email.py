@@ -251,7 +251,10 @@ def send_email(
                 server.ehlo()
 
                 if settings.smtp_use_tls:
-                    server.starttls(context=ssl.create_default_context())
+                    context = ssl.create_default_context()
+                    context.verify_mode = ssl.CERT_REQUIRED
+                    context.check_hostname = True
+                    server.starttls(context=context)
                     server.ehlo()
 
                 if settings.smtp_username:

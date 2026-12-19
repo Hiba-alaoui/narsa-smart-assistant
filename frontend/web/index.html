@@ -285,7 +285,7 @@
         <div class="chips" id="journey-catalogue"></div>
         <p class="muted">Vous avez déjà une référence de parcours ?</p>
         <form class="journey-resume" id="journey-resume">
-          <input id="journey-reference" placeholder="PARC-2026-XXXXXX" />
+          <input id="journey-reference" aria-label="Référence de parcours" placeholder="PARC-2026-XXXXXX" />
           <button class="btn btn--ghost" type="submit">Reprendre</button>
         </form>
       </div>
@@ -511,7 +511,7 @@
           </p>
 
           <form class="track-form card" id="tracking-form">
-            <label class="track-form__label">Référence de suivi</label>
+            <label class="track-form__label" for="tracking-reference">Référence de suivi</label>
             <div class="track-form__row">
               <input name="reference" id="tracking-reference" required placeholder="Ex. : NARSA-2026-062WAB" />
               <button class="btn btn--primary" type="submit">

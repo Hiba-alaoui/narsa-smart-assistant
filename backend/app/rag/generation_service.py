@@ -972,7 +972,7 @@ class NarsaGenerationService:
                 continue
 
             raw_numbered_steps = re.findall(
-                r"(?m)^\s*\d+[.)]\s+(.+?)\s*$",
+                r"(?m)^[^\S\n]*+\d++[.)][^\S\n]++(.+)$",
                 body,
             )
             numbered_steps: list[str] = []
@@ -1039,7 +1039,7 @@ class NarsaGenerationService:
     def _split_markdown_sections(
         content: str,
     ) -> list[tuple[str, str]]:
-        heading_pattern = re.compile(r"(?m)^#{2,6}\s+(.+?)\s*$")
+        heading_pattern = re.compile(r"(?m)^#{2,6}[^\S\n]++(.+)$")
         matches = list(heading_pattern.finditer(content))
         sections: list[tuple[str, str]] = []
 
@@ -1060,7 +1060,7 @@ class NarsaGenerationService:
         question: str,
         content: str,
     ) -> str:
-        heading_pattern = re.compile(r"(?m)^#{2,6}\s+(.+?)\s*$")
+        heading_pattern = re.compile(r"(?m)^#{2,6}[^\S\n]++(.+)$")
         matches = list(heading_pattern.finditer(content))
 
         if not matches:
@@ -1255,7 +1255,7 @@ class NarsaGenerationService:
             return ""
 
         without_sources = re.split(
-            r"(?im)^\s*#{0,6}\s*Sources consultées\s*:?.*$",
+            r"(?im)^[^\S\n]*+#{0,6}[^\S\n]*+Sources consultées.*$",
             answer,
             maxsplit=1,
         )[0]

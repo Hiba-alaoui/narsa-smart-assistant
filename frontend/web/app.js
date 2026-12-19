@@ -17,6 +17,10 @@
   const $$ = (selector, root) =>
     Array.from((root || document).querySelectorAll(selector));
 
+  function reportAsyncError() {
+    console.error("Une opération asynchrone NARSA a échoué.");
+  }
+
   function prefersReducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
@@ -336,7 +340,7 @@
     $("#topbar").classList.remove("is-open");
     window.scrollTo({ top: 0, behavior: "instant" });
 
-    if (route === "reclamation") Complaints.ensureCategories();
+    if (route === "reclamation") Complaints.ensureCategories().catch(reportAsyncError);
     if (route === "dashboard") Admin.refresh();
     if (route === "assistant") Chat.focus();
     if (route === "parcours") Journey.show();
@@ -424,14 +428,14 @@
         "submit",
         (event) => {
           event.preventDefault();
-          this.plan($("#problem-input").value.trim());
+          this.plan($("#problem-input").value.trim()).catch(reportAsyncError);
         }
       );
 
       $$("[data-goal]").forEach((button) => {
         button.addEventListener("click", () => {
           $("#problem-input").value = button.dataset.goal;
-          this.plan(button.dataset.goal);
+          this.plan(button.dataset.goal).catch(reportAsyncError);
         });
       });
 
@@ -443,7 +447,7 @@
             "#journey-reference"
           ).value.trim();
 
-          if (reference) this.load(reference);
+          if (reference) this.load(reference).catch(reportAsyncError);
         }
       );
     },
@@ -557,7 +561,7 @@
       const saved = this.reference();
 
       if (saved) {
-        this.load(saved);
+        this.load(saved).catch(reportAsyncError);
         return;
       }
 
@@ -611,7 +615,7 @@
 
         $$("[data-journey]", container).forEach((button) => {
           button.addEventListener("click", () => {
-            this.startFromCatalogue(button.dataset.journey);
+            this.startFromCatalogue(button.dataset.journey).catch(reportAsyncError);
           });
         });
       } catch (error) {
@@ -627,7 +631,7 @@
       if (!this.current) {
         container.innerHTML = "";
         empty.hidden = false;
-        this.renderCatalogue();
+        this.renderCatalogue().catch(reportAsyncError);
         return;
       }
 
@@ -690,7 +694,7 @@
           this.toggle(
             Number(button.dataset.stepToggle),
             button.dataset.stepDone !== "1"
-          );
+          ).catch(reportAsyncError);
         });
       });
 
@@ -699,7 +703,7 @@
           SourceViewer.open(
             button.dataset.source,
             button.dataset.sourceTitle
-          );
+          ).catch(reportAsyncError);
         });
       });
     },
@@ -810,7 +814,7 @@
         this.erase()
       );
       this.render();
-      this.loadPolicy();
+      this.loadPolicy().catch(reportAsyncError);
     },
 
     set(value) {
@@ -917,7 +921,7 @@
       return String(answer || "")
         .replace(/https?:\/\/\S+/g, "")
         .replace(/[*#_`>]/g, "")
-        .replace(/^\s*(?:\d+[.)]|[-•])\s+/gm, "")
+        .replace(/^[^\S\r\n\u2028\u2029]*(?:\d+[.)]|[-•])[^\S\r\n\u2028\u2029]+/gm, "")
         // Un point en fin d'élément de liste : la voix marque une pause.
         .replace(/([^\s.!?؟:;,،؛])[ \t]*\n/g, "$1.\n")
         .trim();
@@ -1005,7 +1009,7 @@
 
           next = chunks[index + 1] ? this.fetchAudio(chunks[index + 1], lang) : null;
           // Son erreur éventuelle est traitée quand vient son tour.
-          if (next) next.catch(() => {});
+          if (next !== null) next.catch(() => {});
 
           await this.play(url);
           if (ticket !== this.ticket) break;
@@ -1019,7 +1023,7 @@
         }
       } finally {
         // Extrait préparé d'avance mais jamais lu.
-        if (next) next.then(URL.revokeObjectURL, () => {});
+        if (next !== null) next.then(URL.revokeObjectURL, () => {});
       }
     },
 
@@ -1069,14 +1073,14 @@
       $("#chat-form").addEventListener("submit", (event) => {
         event.preventDefault();
         const value = this.input.value.trim();
-        if (value) this.send(value);
+        if (value) this.send(value).catch(reportAsyncError);
       });
 
       $$("[data-ask]").forEach((button) => {
         button.addEventListener("click", () => {
           const question = button.dataset.ask;
           navigate("assistant");
-          this.send(question);
+          this.send(question).catch(reportAsyncError);
         });
       });
 
@@ -1090,7 +1094,7 @@
           if (!value) return;
           field.value = "";
           navigate("assistant");
-          this.send(value);
+          this.send(value).catch(reportAsyncError);
         });
       }
 
@@ -1373,13 +1377,13 @@
       if (listen) {
         listen.addEventListener("click", () => {
           if (listen.classList.contains("is-speaking")) Speech.stop();
-          else Speech.speak(data.answer, listen);
+          else Speech.speak(data.answer, listen).catch(reportAsyncError);
         });
       }
 
       $$("[data-related]", node).forEach((button) => {
         button.addEventListener("click", () => {
-          this.send(button.dataset.related);
+          this.send(button.dataset.related).catch(reportAsyncError);
         });
       });
 
@@ -1390,7 +1394,7 @@
           SourceViewer.open(
             button.dataset.source,
             button.dataset.sourceTitle
-          );
+          ).catch(reportAsyncError);
         });
       });
 
@@ -1412,14 +1416,14 @@
             Number(button.dataset.interaction),
             button.dataset.feedback === "1",
             button.closest("[data-feedback-block]")
-          );
+          ).catch(reportAsyncError);
         });
       });
 
       this.messages.appendChild(node);
       this.scrollToEnd();
 
-      if (Speech.auto && listen) Speech.speak(data.answer, listen);
+      if (Speech.auto && listen) Speech.speak(data.answer, listen).catch(reportAsyncError);
     },
 
     async sendFeedback(interactionId, helpful, block) {
@@ -1513,7 +1517,7 @@
         "submit",
         (event) => {
           event.preventDefault();
-          this.submit(event.target);
+          this.submit(event.target).catch(reportAsyncError);
         }
       );
 
@@ -1529,12 +1533,12 @@
         "submit",
         (event) => {
           event.preventDefault();
-          this.track(event.target);
+          this.track(event.target).catch(reportAsyncError);
         }
       );
 
       $("#analyze-button").addEventListener("click", () => {
-        this.analyze();
+        this.analyze().catch(reportAsyncError);
       });
 
       // Analyse automatique dès que la description est
@@ -1548,7 +1552,7 @@
           !this.analyzed &&
           message.value.trim().length >= 40
         ) {
-          this.analyze();
+          this.analyze().catch(reportAsyncError);
         }
       });
     },
@@ -2404,7 +2408,7 @@
           return;
         }
 
-        if (this.state === "idle") this.start();
+        if (this.state === "idle") this.start().catch(reportAsyncError);
         else if (this.state === "recording") this.stop();
       });
     },
@@ -2584,7 +2588,7 @@
     init() {
       $("#login-form").addEventListener("submit", (event) => {
         event.preventDefault();
-        this.login(event.target);
+        this.login(event.target).catch(reportAsyncError);
       });
 
       $("#admin-nav").addEventListener("click", (event) => {
@@ -2602,11 +2606,11 @@
       });
 
       $("#dashboard-period").addEventListener("change", () => {
-        this.loadDashboard();
+        this.loadDashboard().catch(reportAsyncError);
       });
 
       $("#filter-apply").addEventListener("click", () => {
-        this.loadComplaints();
+        this.loadComplaints().catch(reportAsyncError);
       });
 
       $("#export-complaints").addEventListener("click", () => {
@@ -2614,14 +2618,14 @@
           "/admin/complaints/export?" +
             this.complaintFilters().toString(),
           "reclamations-narsa.csv"
-        );
+        ).catch(reportAsyncError);
       });
 
       $("#export-conversations").addEventListener("click", () => {
         this.download(
           "/admin/conversations/export?limit=200",
           "conversations-narsa.csv"
-        );
+        ).catch(reportAsyncError);
       });
 
       $("#topbar-logout").addEventListener("click", () => {
@@ -2631,7 +2635,7 @@
       $("#filter-search").addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          this.loadComplaints();
+          this.loadComplaints().catch(reportAsyncError);
         }
       });
     },
@@ -2743,9 +2747,9 @@
       $("#admin-user").textContent =
         sessionStorage.getItem("narsa-admin-name") || "Agent";
 
-      if (this.tab === "dashboard") this.loadDashboard();
-      if (this.tab === "complaints") this.loadComplaints();
-      if (this.tab === "history") this.loadHistory();
+      if (this.tab === "dashboard") this.loadDashboard().catch(reportAsyncError);
+      if (this.tab === "complaints") this.loadComplaints().catch(reportAsyncError);
+      if (this.tab === "history") this.loadHistory().catch(reportAsyncError);
     },
 
     handleAuthError(error) {
@@ -2808,7 +2812,7 @@
 
         this.renderMood(data);
         this.renderRecent(data.recent || []);
-        this.loadInsights(days);
+        this.loadInsights(days).catch(reportAsyncError);
       } catch (error) {
 
         if (!this.handleAuthError(error)) {
@@ -3160,7 +3164,7 @@
     async loadComplaints() {
       const params = this.complaintFilters();
 
-      this.loadComplaintKpis();
+      this.loadComplaintKpis().catch(reportAsyncError);
 
       try {
         const data = await apiRequest(
@@ -3208,7 +3212,7 @@
         $$("#complaints-table [data-reference]").forEach(
           (button) => {
             button.addEventListener("click", () => {
-              this.openComplaint(button.dataset.reference);
+              this.openComplaint(button.dataset.reference).catch(reportAsyncError);
             });
           }
         );
