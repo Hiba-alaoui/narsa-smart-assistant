@@ -3,17 +3,10 @@ from __future__ import annotations
 import csv
 import unicodedata
 from functools import lru_cache
-from pathlib import Path
 
 from backend.app.core.config import settings
 
-
-TRAIN_DATASET = (
-    settings.project_root
-    / "backend"
-    / "data"
-    / "train.csv"
-)
+TRAIN_DATASET = settings.project_root / "backend" / "data" / "train.csv"
 
 MIN_QUESTION_LENGTH = 25
 MAX_QUESTION_LENGTH = 110
@@ -24,19 +17,13 @@ def _normalize(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower())
 
     return "".join(
-        character
-        for character in decomposed
-        if unicodedata.category(character) != "Mn"
+        character for character in decomposed if unicodedata.category(character) != "Mn"
     )
 
 
 def _is_readable(question: str) -> bool:
     """Écarte les formulations bruitées du jeu d'entraînement."""
-    if not (
-        MIN_QUESTION_LENGTH
-        <= len(question)
-        <= MAX_QUESTION_LENGTH
-    ):
+    if not (MIN_QUESTION_LENGTH <= len(question) <= MAX_QUESTION_LENGTH):
         return False
 
     if not question.endswith("?"):
@@ -53,10 +40,7 @@ def _is_readable(question: str) -> bool:
         "..",
     )
 
-    return not any(
-        marker in lowered
-        for marker in noisy_markers
-    )
+    return not any(marker in lowered for marker in noisy_markers)
 
 
 @lru_cache(maxsize=1)

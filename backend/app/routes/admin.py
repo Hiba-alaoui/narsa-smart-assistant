@@ -49,7 +49,6 @@ from backend.app.schemas.complaints import (
     ComplaintStatusUpdateRequest,
 )
 
-
 router = APIRouter(
     prefix="/admin",
     tags=["Espace administration"],
@@ -85,10 +84,7 @@ def csv_response(
     )
 
     writer.writerow(header)
-    writer.writerows(
-        [sanitize_csv_cell(cell) for cell in row]
-        for row in rows
-    )
+    writer.writerows([sanitize_csv_cell(cell) for cell in row] for row in rows)
 
     # BOM pour que les accents restent lisibles dans Excel.
     content = "﻿" + buffer.getvalue()
@@ -96,11 +92,7 @@ def csv_response(
     return StreamingResponse(
         iter([content]),
         media_type="text/csv; charset=utf-8",
-        headers={
-            "Content-Disposition": (
-                f'attachment; filename="{filename}"'
-            )
-        },
+        headers={"Content-Disposition": (f'attachment; filename="{filename}"')},
     )
 
 
@@ -142,9 +134,7 @@ def login(
             detail="Identifiants incorrects.",
         )
 
-    token, expires_at = create_admin_token(
-        username=payload.username.strip()
-    )
+    token, expires_at = create_admin_token(username=payload.username.strip())
 
     return AdminLoginResponse(
         access_token=token,
@@ -242,13 +232,9 @@ def export_complaints(
 
         for item in items:
             summary = serialize_summary(item)
-            summary["created_at"] = (
-                summary["created_at"].isoformat()
-            )
+            summary["created_at"] = summary["created_at"].isoformat()
 
-            exported.append(
-                [str(summary.get(column, "")) for column in columns]
-            )
+            exported.append([str(summary.get(column, "")) for column in columns])
 
         return exported
 
@@ -365,10 +351,7 @@ def complaints(
 
     return ComplaintListResponse(
         total=total,
-        items=[
-            serialize_summary(item)
-            for item in items
-        ],
+        items=[serialize_summary(item) for item in items],
     )
 
 
@@ -392,9 +375,7 @@ def complaint_detail(
             detail="Réclamation introuvable.",
         )
 
-    return ComplaintResponse(
-        **serialize_complaint(complaint)
-    )
+    return ComplaintResponse(**serialize_complaint(complaint))
 
 
 @router.patch(

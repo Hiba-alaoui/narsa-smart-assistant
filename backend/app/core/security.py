@@ -14,19 +14,13 @@ from backend.app.core.config import settings
 
 
 def _b64_encode(raw: bytes) -> str:
-    return (
-        base64.urlsafe_b64encode(raw)
-        .rstrip(b"=")
-        .decode("ascii")
-    )
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
 def _b64_decode(value: str) -> bytes:
     padding = "=" * (-len(value) % 4)
 
-    return base64.urlsafe_b64decode(
-        value + padding
-    )
+    return base64.urlsafe_b64decode(value + padding)
 
 
 def _sign(payload: bytes) -> str:
@@ -60,10 +54,7 @@ def create_admin_token(
     username: str,
 ) -> tuple[str, int]:
     """Crée un jeton signé et retourne (jeton, expiration)."""
-    expires_at = int(
-        time.time()
-        + settings.admin_token_ttl_minutes * 60
-    )
+    expires_at = int(time.time() + settings.admin_token_ttl_minutes * 60)
 
     payload = {
         "sub": username,
@@ -78,9 +69,7 @@ def create_admin_token(
     ).encode("utf-8")
 
     encoded_payload = _b64_encode(payload_bytes)
-    signature = _sign(
-        encoded_payload.encode("ascii")
-    )
+    signature = _sign(encoded_payload.encode("ascii"))
 
     return (
         f"{encoded_payload}.{signature}",
@@ -95,9 +84,7 @@ def decode_admin_token(token: str) -> dict[str, Any]:
     except ValueError as error:
         raise ValueError("Jeton malformé.") from error
 
-    expected_signature = _sign(
-        encoded_payload.encode("ascii")
-    )
+    expected_signature = _sign(encoded_payload.encode("ascii"))
 
     if not hmac.compare_digest(
         signature,
@@ -106,13 +93,9 @@ def decode_admin_token(token: str) -> dict[str, Any]:
         raise ValueError("Signature du jeton invalide.")
 
     try:
-        payload = json.loads(
-            _b64_decode(encoded_payload)
-        )
+        payload = json.loads(_b64_decode(encoded_payload))
     except Exception as error:
-        raise ValueError(
-            "Contenu du jeton illisible."
-        ) from error
+        raise ValueError("Contenu du jeton illisible.") from error
 
     if int(payload.get("exp", 0)) < int(time.time()):
         raise ValueError("Jeton expiré.")

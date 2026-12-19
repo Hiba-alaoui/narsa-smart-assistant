@@ -9,7 +9,6 @@ from typing import Any
 
 from backend.app.core.config import settings
 
-
 """
 Notifications par email.
 
@@ -91,12 +90,8 @@ def smtp_configuration() -> dict[str, Any]:
         "smtp_use_tls": settings.smtp_use_tls,
         "smtp_use_ssl": settings.smtp_use_ssl,
         "smtp_timeout": settings.smtp_timeout,
-        "smtp_username": mask_identifier(
-            settings.smtp_username
-        ),
-        "smtp_password_configured": bool(
-            settings.smtp_password
-        ),
+        "smtp_username": mask_identifier(settings.smtp_username),
+        "smtp_password_configured": bool(settings.smtp_password),
         "email_sender": settings.email_sender,
         "portal_url": settings.portal_url,
     }
@@ -176,8 +171,7 @@ def send_email(
             "to": to,
             "subject": subject,
             "detail": (
-                "Les notifications email sont désactivées "
-                "(EMAIL_ENABLED=false)."
+                "Les notifications email sont désactivées " "(EMAIL_ENABLED=false)."
             ),
         }
         _trace(result)
@@ -195,8 +189,7 @@ def send_email(
         print("=" * 60)
 
         logger.warning(
-            "SMTP_HOST absent : email simulé en console "
-            "pour %s.",
+            "SMTP_HOST absent : email simulé en console " "pour %s.",
             mask_identifier(to),
         )
 
@@ -215,17 +208,14 @@ def send_email(
         return result
 
     message = EmailMessage()
-    message["From"] = formataddr(
-        ("NARSA", settings.email_sender)
-    )
+    message["From"] = formataddr(("NARSA", settings.email_sender))
     message["To"] = to
     message["Subject"] = subject
     message["Message-ID"] = make_msgid(domain="narsa.gov.ma")
     message.set_content(body)
 
     logger.info(
-        "Envoi SMTP vers %s via %s:%s (tls=%s, ssl=%s, "
-        "compte=%s)",
+        "Envoi SMTP vers %s via %s:%s (tls=%s, ssl=%s, " "compte=%s)",
         mask_identifier(to),
         settings.smtp_host,
         settings.smtp_port,
@@ -261,9 +251,7 @@ def send_email(
                 server.ehlo()
 
                 if settings.smtp_use_tls:
-                    server.starttls(
-                        context=ssl.create_default_context()
-                    )
+                    server.starttls(context=ssl.create_default_context())
                     server.ehlo()
 
                 if settings.smtp_username:
@@ -281,10 +269,7 @@ def send_email(
             logger.error(
                 "Destinataire refusé par %s : %s",
                 settings.smtp_host,
-                sorted(
-                    mask_identifier(address)
-                    for address in refused
-                ),
+                sorted(mask_identifier(address) for address in refused),
             )
 
             result = {
@@ -292,9 +277,7 @@ def send_email(
                 "to": to,
                 "subject": subject,
                 "error": "SMTPRecipientsRefused",
-                "detail": (
-                    "Le serveur SMTP a refusé le destinataire."
-                ),
+                "detail": ("Le serveur SMTP a refusé le destinataire."),
             }
 
         else:
@@ -308,10 +291,7 @@ def send_email(
                 "status": "sent",
                 "to": to,
                 "subject": subject,
-                "detail": (
-                    "Message accepté par le serveur "
-                    f"{settings.smtp_host}."
-                ),
+                "detail": ("Message accepté par le serveur " f"{settings.smtp_host}."),
             }
 
     except Exception as error:  # pragma: no cover - dépend du réseau
@@ -320,8 +300,7 @@ def send_email(
         # Le mot de passe n'apparaît jamais : seuls l'hôte,
         # le port et le compte masqué sont journalisés.
         logger.error(
-            "Envoi d'email impossible vers %s via %s:%s — "
-            "%s: %s | %s",
+            "Envoi d'email impossible vers %s via %s:%s — " "%s: %s | %s",
             mask_identifier(to),
             settings.smtp_host,
             settings.smtp_port,
@@ -368,10 +347,7 @@ def notify_complaint_created(
 ) -> dict[str, Any]:
     return send_email(
         to=to,
-        subject=(
-            f"Votre réclamation {reference} a bien été "
-            "enregistrée"
-        ),
+        subject=(f"Votre réclamation {reference} a bien été " "enregistrée"),
         body=(
             f"Bonjour {full_name},\n\n"
             f"Votre réclamation {reference} a bien été "
@@ -392,10 +368,7 @@ def notify_response_added(
 ) -> dict[str, Any]:
     return send_email(
         to=to,
-        subject=(
-            f"Une réponse a été ajoutée à votre réclamation "
-            f"{reference}"
-        ),
+        subject=(f"Une réponse a été ajoutée à votre réclamation " f"{reference}"),
         body=(
             f"Bonjour {full_name},\n\n"
             f"Une réponse a été ajoutée à votre réclamation "
@@ -428,10 +401,7 @@ def send_test_email(to: str) -> dict[str, Any]:
 
 
 STATUS_MESSAGES = {
-    "en_cours": (
-        "Votre réclamation est maintenant en cours de "
-        "traitement."
-    ),
+    "en_cours": ("Votre réclamation est maintenant en cours de " "traitement."),
     "traitee": "Votre réclamation a été traitée.",
     "rejetee": (
         "Votre réclamation a été examinée et n'a pas pu être "

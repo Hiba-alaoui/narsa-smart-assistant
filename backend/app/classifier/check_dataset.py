@@ -6,7 +6,6 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 TRAIN_PATH = PROJECT_ROOT / "backend" / "data" / "train.csv"
@@ -37,9 +36,7 @@ def create_output_directories() -> None:
 def load_dataset(path: Path, dataset_name: str) -> pd.DataFrame:
     """Charge un fichier CSV et vérifie son existence."""
     if not path.exists():
-        raise FileNotFoundError(
-            f"Le fichier {dataset_name} est introuvable : {path}"
-        )
+        raise FileNotFoundError(f"Le fichier {dataset_name} est introuvable : {path}")
 
     dataframe = pd.read_csv(path)
 
@@ -62,21 +59,16 @@ def validate_columns(
     print(f"\nColonnes de {dataset_name} : {current_columns}")
 
     missing_columns = [
-        column
-        for column in EXPECTED_COLUMNS
-        if column not in current_columns
+        column for column in EXPECTED_COLUMNS if column not in current_columns
     ]
 
     extra_columns = [
-        column
-        for column in current_columns
-        if column not in EXPECTED_COLUMNS
+        column for column in current_columns if column not in EXPECTED_COLUMNS
     ]
 
     if missing_columns:
         raise ValueError(
-            f"Colonnes manquantes dans {dataset_name} : "
-            f"{missing_columns}"
+            f"Colonnes manquantes dans {dataset_name} : " f"{missing_columns}"
         )
 
     if extra_columns:
@@ -102,9 +94,7 @@ def clean_text_columns(dataframe: pd.DataFrame) -> pd.DataFrame:
     for column in ["text", "domain", "intent"]:
         cleaned[column] = cleaned[column].apply(
             lambda value: (
-                " ".join(str(value).strip().split())
-                if pd.notna(value)
-                else value
+                " ".join(str(value).strip().split()) if pd.notna(value) else value
             )
         )
 
@@ -148,9 +138,7 @@ def analyze_duplicates(
     id_duplicates = int(dataframe["id"].duplicated().sum())
     text_duplicates = int(dataframe["text"].duplicated().sum())
 
-    text_intent_duplicates = int(
-        dataframe.duplicated(subset=["text", "intent"]).sum()
-    )
+    text_intent_duplicates = int(dataframe.duplicated(subset=["text", "intent"]).sum())
 
     results = {
         "full_duplicates": full_duplicates,
@@ -194,9 +182,7 @@ def analyze_domains(
         .reset_index(name="count")
     )
 
-    distribution["percentage"] = (
-        distribution["count"] / len(dataframe) * 100
-    )
+    distribution["percentage"] = distribution["count"] / len(dataframe) * 100
 
     print(f"\nDistribution des domaines — {dataset_name}")
     print(distribution.to_string(index=False))
@@ -207,9 +193,7 @@ def analyze_domains(
         encoding="utf-8-sig",
     )
 
-    observed_domains = set(
-        dataframe["domain"].dropna().astype(str).unique()
-    )
+    observed_domains = set(dataframe["domain"].dropna().astype(str).unique())
 
     missing_expected = EXPECTED_DOMAINS - observed_domains
     unexpected = observed_domains - EXPECTED_DOMAINS
@@ -217,16 +201,10 @@ def analyze_domains(
     print(f"\nNombre de domaines : {len(observed_domains)}")
 
     if missing_expected:
-        print(
-            "Domaines attendus mais absents : "
-            f"{sorted(missing_expected)}"
-        )
+        print("Domaines attendus mais absents : " f"{sorted(missing_expected)}")
 
     if unexpected:
-        print(
-            "Domaines inattendus : "
-            f"{sorted(unexpected)}"
-        )
+        print("Domaines inattendus : " f"{sorted(unexpected)}")
 
     if not missing_expected and not unexpected:
         print("Les 7 domaines attendus sont présents.")
@@ -246,9 +224,7 @@ def analyze_intents(
         .reset_index(name="count")
     )
 
-    distribution["percentage"] = (
-        distribution["count"] / len(dataframe) * 100
-    )
+    distribution["percentage"] = distribution["count"] / len(dataframe) * 100
 
     print(f"\nNombre d'intentions — {dataset_name}")
     print(dataframe["intent"].nunique(dropna=True))
@@ -337,29 +313,20 @@ def analyze_intent_domain_consistency(
         dataframe.groupby("intent")["domain"]
         .agg(
             domain_count="nunique",
-            domains=lambda values: " | ".join(
-                sorted(set(values.dropna().astype(str)))
-            ),
+            domains=lambda values: " | ".join(sorted(set(values.dropna().astype(str)))),
         )
         .reset_index()
     )
 
     inconsistent = mapping[mapping["domain_count"] > 1]
 
-    print(
-        f"\nCohérence intention → domaine — {dataset_name}"
-    )
-    print(
-        f"Intentions associées à plusieurs domaines : "
-        f"{len(inconsistent)}"
-    )
+    print(f"\nCohérence intention → domaine — {dataset_name}")
+    print(f"Intentions associées à plusieurs domaines : " f"{len(inconsistent)}")
 
     if not inconsistent.empty:
         print(inconsistent.to_string(index=False))
     else:
-        print(
-            "Chaque intention est associée à un seul domaine."
-        )
+        print("Chaque intention est associée à un seul domaine.")
 
     mapping.to_csv(
         RESULTS_DIR / f"{dataset_name}_intent_domain_mapping.csv",
@@ -368,8 +335,7 @@ def analyze_intent_domain_consistency(
     )
 
     inconsistent.to_csv(
-        RESULTS_DIR
-        / f"{dataset_name}_inconsistent_intent_domain.csv",
+        RESULTS_DIR / f"{dataset_name}_inconsistent_intent_domain.csv",
         index=False,
         encoding="utf-8-sig",
     )
@@ -394,31 +360,23 @@ def analyze_conflicting_labels(
             intent_count=("intent", "nunique"),
             intents=(
                 "intent",
-                lambda values: " | ".join(
-                    sorted(set(values.dropna().astype(str)))
-                ),
+                lambda values: " | ".join(sorted(set(values.dropna().astype(str)))),
             ),
             domain_count=("domain", "nunique"),
             domains=(
                 "domain",
-                lambda values: " | ".join(
-                    sorted(set(values.dropna().astype(str)))
-                ),
+                lambda values: " | ".join(sorted(set(values.dropna().astype(str)))),
             ),
         )
         .reset_index()
     )
 
     conflicts = conflicts[
-        (conflicts["intent_count"] > 1)
-        | (conflicts["domain_count"] > 1)
+        (conflicts["intent_count"] > 1) | (conflicts["domain_count"] > 1)
     ]
 
     print(f"\nConflits d'étiquettes — {dataset_name}")
-    print(
-        f"Textes identiques avec plusieurs labels : "
-        f"{len(conflicts)}"
-    )
+    print(f"Textes identiques avec plusieurs labels : " f"{len(conflicts)}")
 
     conflicts.to_csv(
         RESULTS_DIR / f"{dataset_name}_label_conflicts.csv",
@@ -446,12 +404,8 @@ def compare_train_and_test(
     domains_only_train = sorted(train_domains - test_domains)
     domains_only_test = sorted(test_domains - train_domains)
 
-    train_texts = set(
-        train_dataframe["text"].dropna().astype(str)
-    )
-    test_texts = set(
-        test_dataframe["text"].dropna().astype(str)
-    )
+    train_texts = set(train_dataframe["text"].dropna().astype(str))
+    test_texts = set(test_dataframe["text"].dropna().astype(str))
 
     overlapping_texts = sorted(train_texts & test_texts)
 
@@ -464,8 +418,7 @@ def compare_train_and_test(
     print(f"Domaines uniquement dans train : {domains_only_train}")
     print(f"Domaines uniquement dans test : {domains_only_test}")
     print(
-        f"Textes identiques présents dans train et test : "
-        f"{len(overlapping_texts)}"
+        f"Textes identiques présents dans train et test : " f"{len(overlapping_texts)}"
     )
 
     comparison = pd.DataFrame(
@@ -505,17 +458,13 @@ def compare_train_and_test(
         encoding="utf-8-sig",
     )
 
-    pd.DataFrame(
-        {"intent_only_train": intents_only_train}
-    ).to_csv(
+    pd.DataFrame({"intent_only_train": intents_only_train}).to_csv(
         RESULTS_DIR / "intents_only_train.csv",
         index=False,
         encoding="utf-8-sig",
     )
 
-    pd.DataFrame(
-        {"intent_only_test": intents_only_test}
-    ).to_csv(
+    pd.DataFrame({"intent_only_test": intents_only_test}).to_csv(
         RESULTS_DIR / "intents_only_test.csv",
         index=False,
         encoding="utf-8-sig",
@@ -545,15 +494,9 @@ def save_summary(
                 "columns": len(train_dataframe.columns),
                 "domains": train_dataframe["domain"].nunique(),
                 "intents": train_dataframe["intent"].nunique(),
-                "missing_values": int(
-                    train_dataframe.isna().sum().sum()
-                ),
-                "full_duplicates": int(
-                    train_dataframe.duplicated().sum()
-                ),
-                "text_duplicates": int(
-                    train_dataframe["text"].duplicated().sum()
-                ),
+                "missing_values": int(train_dataframe.isna().sum().sum()),
+                "full_duplicates": int(train_dataframe.duplicated().sum()),
+                "text_duplicates": int(train_dataframe["text"].duplicated().sum()),
             },
             {
                 "dataset": "test",
@@ -561,15 +504,9 @@ def save_summary(
                 "columns": len(test_dataframe.columns),
                 "domains": test_dataframe["domain"].nunique(),
                 "intents": test_dataframe["intent"].nunique(),
-                "missing_values": int(
-                    test_dataframe.isna().sum().sum()
-                ),
-                "full_duplicates": int(
-                    test_dataframe.duplicated().sum()
-                ),
-                "text_duplicates": int(
-                    test_dataframe["text"].duplicated().sum()
-                ),
+                "missing_values": int(test_dataframe.isna().sum().sum()),
+                "full_duplicates": int(test_dataframe.duplicated().sum()),
+                "text_duplicates": int(test_dataframe["text"].duplicated().sum()),
             },
         ]
     )
@@ -601,18 +538,13 @@ def plot_domain_distribution(
         order=order,
     )
 
-    plt.title(
-        f"Distribution des domaines — {dataset_name}"
-    )
+    plt.title(f"Distribution des domaines — {dataset_name}")
     plt.xlabel("Domaine")
     plt.ylabel("Nombre d'exemples")
     plt.xticks(rotation=35, ha="right")
     plt.tight_layout()
 
-    output_path = (
-        FIGURES_DIR
-        / f"{dataset_name}_domain_distribution.png"
-    )
+    output_path = FIGURES_DIR / f"{dataset_name}_domain_distribution.png"
 
     plt.savefig(output_path, dpi=200)
     plt.close()
@@ -628,17 +560,12 @@ def plot_intent_distribution(
     plt.figure(figsize=(12, 18))
     counts.plot(kind="barh")
 
-    plt.title(
-        f"Distribution des intentions — {dataset_name}"
-    )
+    plt.title(f"Distribution des intentions — {dataset_name}")
     plt.xlabel("Nombre d'exemples")
     plt.ylabel("Intention")
     plt.tight_layout()
 
-    output_path = (
-        FIGURES_DIR
-        / f"{dataset_name}_intent_distribution.png"
-    )
+    output_path = FIGURES_DIR / f"{dataset_name}_intent_distribution.png"
 
     plt.savefig(output_path, dpi=200)
     plt.close()
@@ -649,28 +576,17 @@ def plot_text_length_distribution(
     dataset_name: str,
 ) -> None:
     """Crée un histogramme de la longueur des textes."""
-    word_lengths = (
-        dataframe["text"]
-        .fillna("")
-        .astype(str)
-        .str.split()
-        .str.len()
-    )
+    word_lengths = dataframe["text"].fillna("").astype(str).str.split().str.len()
 
     plt.figure(figsize=(10, 6))
     plt.hist(word_lengths, bins=30)
 
-    plt.title(
-        f"Distribution de la longueur des textes — {dataset_name}"
-    )
+    plt.title(f"Distribution de la longueur des textes — {dataset_name}")
     plt.xlabel("Nombre de mots")
     plt.ylabel("Nombre de textes")
     plt.tight_layout()
 
-    output_path = (
-        FIGURES_DIR
-        / f"{dataset_name}_text_length_distribution.png"
-    )
+    output_path = FIGURES_DIR / f"{dataset_name}_text_length_distribution.png"
 
     plt.savefig(output_path, dpi=200)
     plt.close()

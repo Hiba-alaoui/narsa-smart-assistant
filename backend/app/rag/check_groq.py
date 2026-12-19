@@ -5,7 +5,6 @@ from __future__ import annotations
 from backend.app.ai.groq_client import GroqClient, GroqError
 from backend.app.core.config import settings
 
-
 if not settings.groq_api_key:
     raise SystemExit("GROQ_API_KEY est absente du fichier .env")
 

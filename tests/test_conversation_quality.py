@@ -76,9 +76,7 @@ def test_business_questions_reach_the_rag(
 
 
 def test_no_context_message_guides_the_user() -> None:
-    message = NarsaRAGService._build_no_context_message(
-        "permis"
-    )
+    message = NarsaRAGService._build_no_context_message("permis")
 
     assert "documents officiels" in message
     assert "duplicata" in message
@@ -86,9 +84,7 @@ def test_no_context_message_guides_the_user() -> None:
 
 
 def test_no_context_message_handles_unknown_domain() -> None:
-    message = NarsaRAGService._build_no_context_message(
-        "domaine_inconnu"
-    )
+    message = NarsaRAGService._build_no_context_message("domaine_inconnu")
 
     assert message
     assert "réclamation" in message

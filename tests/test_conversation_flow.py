@@ -13,7 +13,6 @@ from backend.app.routes.ask import (
     is_context_dependent_message,
 )
 
-
 client = TestClient(app)
 
 
@@ -253,20 +252,14 @@ def test_generic_carte_grise_form_asks_for_clarification() -> None:
 def test_permit_form_request_returns_official_link() -> None:
     response = client.post(
         "/ask",
-        json={
-            "question": (
-                "jai perdu mon permis donne moi formulaire"
-            )
-        },
+        json={"question": ("jai perdu mon permis donne moi formulaire")},
     )
 
     payload = response.json()
 
     assert payload["status"] == "service_link_found"
     assert payload["forms"] == []
-    assert payload["service_links"][0]["url"].startswith(
-        "https://khadamatnarsa.ma"
-    )
+    assert payload["service_links"][0]["url"].startswith("https://khadamatnarsa.ma")
     # Aucun formulaire n'est inventé pour cette démarche.
     assert ".pdf" not in payload["answer"].lower()
 

@@ -11,7 +11,6 @@ from backend.app.core.config import settings
 from backend.app.main import app
 from backend.app.notifications import email as email_module
 
-
 """
 Scénario exact demandé pour la mise en production de la
 réponse agent :
@@ -58,11 +57,7 @@ def admin_headers() -> dict[str, str]:
 
     assert response.status_code == 200
 
-    return {
-        "Authorization": (
-            f"Bearer {response.json()['access_token']}"
-        )
-    }
+    return {"Authorization": (f"Bearer {response.json()['access_token']}")}
 
 
 def create_test_complaint(
@@ -132,9 +127,7 @@ class FakeSMTP:
         self,
         context: ssl.SSLContext | None = None,
     ) -> None:
-        assert context is not None, (
-            "STARTTLS doit être négocié avec un contexte SSL."
-        )
+        assert context is not None, "STARTTLS doit être négocié avec un contexte SSL."
         self.calls.append("starttls")
 
     def login(self, username: str, password: str) -> None:
@@ -217,9 +210,7 @@ def test_agent_response_is_persisted_exactly() -> None:
     assert payload["status"] == "traitee"
 
     response_events = [
-        event
-        for event in payload["events"]
-        if event["event_type"] == "response"
+        event for event in payload["events"] if event["event_type"] == "response"
     ]
 
     assert len(response_events) == 1
@@ -431,9 +422,7 @@ def test_authentication_failure_is_diagnosed(
     Un refus d'authentification doit produire un diagnostic
     exploitable, sans faire perdre la réponse enregistrée.
     """
-    reference = create_test_complaint(
-        email="auth.refusee@example.ma"
-    )
+    reference = create_test_complaint(email="auth.refusee@example.ma")
     headers = admin_headers()
 
     def refuse(self: FakeSMTP, username: str, password: str) -> None:
@@ -555,9 +544,7 @@ def test_email_test_endpoint_sends_a_single_message(
     assert response.json()["notification"]["status"] == "sent"
 
     assert len(smtp_server.instances) == 1
-    assert (
-        smtp_server.instances[0].message["To"] == TEST_EMAIL
-    )
+    assert smtp_server.instances[0].message["To"] == TEST_EMAIL
 
 
 def test_console_mode_is_reported_as_not_sent() -> None:
@@ -565,9 +552,7 @@ def test_console_mode_is_reported_as_not_sent() -> None:
     Sans SMTP_HOST, l'agent doit voir que rien n'est parti :
     ne jamais laisser croire qu'un email a été envoyé.
     """
-    reference = create_test_complaint(
-        email="mode.console@example.ma"
-    )
+    reference = create_test_complaint(email="mode.console@example.ma")
     headers = admin_headers()
 
     saved = client.post(
@@ -584,8 +569,5 @@ def test_console_mode_is_reported_as_not_sent() -> None:
 
 
 def test_masking_keeps_secrets_out_of_logs() -> None:
-    assert (
-        email_module.mask_identifier("agent.narsa@gmail.com")
-        == "ag***@gmail.com"
-    )
+    assert email_module.mask_identifier("agent.narsa@gmail.com") == "ag***@gmail.com"
     assert email_module.mask_identifier("") == ""

@@ -10,7 +10,6 @@ from backend.app.core.config import settings
 from backend.app.main import app
 from backend.app.notifications import email as email_module
 
-
 client = TestClient(app)
 
 CITIZEN_EMAIL = "citoyen.suivi@example.ma"
@@ -32,11 +31,7 @@ def admin_headers() -> dict[str, str]:
 
     assert response.status_code == 200
 
-    return {
-        "Authorization": (
-            f"Bearer {response.json()['access_token']}"
-        )
-    }
+    return {"Authorization": (f"Bearer {response.json()['access_token']}")}
 
 
 def create_complaint(
@@ -252,9 +247,7 @@ def test_email_failure_does_not_lose_the_complaint(
 
     monkeypatch.setattr(smtplib, "SMTP", failing_smtp)
 
-    reference = create_complaint(
-        email="panne.smtp@example.ma"
-    )
+    reference = create_complaint(email="panne.smtp@example.ma")
 
     messages = email_module.sent_messages()
 
@@ -273,9 +266,7 @@ def test_email_failure_does_not_lose_the_complaint(
 def test_email_failure_does_not_lose_the_response(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    reference = create_complaint(
-        email="panne.reponse@example.ma"
-    )
+    reference = create_complaint(email="panne.reponse@example.ma")
     headers = admin_headers()
 
     monkeypatch.setattr(
@@ -289,10 +280,7 @@ def test_email_failure_does_not_lose_the_response(
 
     monkeypatch.setattr(smtplib, "SMTP", failing_smtp)
 
-    answer = (
-        "Votre dossier a été réexaminé et la décision est "
-        "confirmée."
-    )
+    answer = "Votre dossier a été réexaminé et la décision est " "confirmée."
 
     updated = client.post(
         f"/admin/complaints/{reference}/response",
@@ -301,9 +289,7 @@ def test_email_failure_does_not_lose_the_response(
     )
 
     assert updated.status_code == 200
-    assert email_module.sent_messages()[-1]["status"] == (
-        "failed"
-    )
+    assert email_module.sent_messages()[-1]["status"] == ("failed")
 
     tracked = track(
         reference,

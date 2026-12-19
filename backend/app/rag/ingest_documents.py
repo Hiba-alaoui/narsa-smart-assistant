@@ -9,7 +9,6 @@ from typing import Any
 import chromadb
 from sentence_transformers import SentenceTransformer
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DOCUMENTS_DIR = PROJECT_ROOT / "backend" / "data" / "documents"
@@ -17,9 +16,7 @@ CHROMA_DIR = PROJECT_ROOT / "backend" / "data" / "chroma_db"
 
 COLLECTION_NAME = "narsa_documents"
 
-EMBEDDING_MODEL_NAME = (
-    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-)
+EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 200
@@ -62,9 +59,7 @@ def split_text(
         )
 
         if end < text_length:
-            search_start = start + int(
-                chunk_size * 0.60
-            )
+            search_start = start + int(chunk_size * 0.60)
 
             paragraph_break = text.rfind(
                 "\n\n",
@@ -116,9 +111,7 @@ def get_domain(file_path: Path) -> str:
     Récupère le domaine à partir du premier dossier
     situé sous documents/.
     """
-    relative_path = file_path.relative_to(
-        DOCUMENTS_DIR
-    )
+    relative_path = file_path.relative_to(DOCUMENTS_DIR)
 
     if len(relative_path.parts) < 2:
         return "inconnu"
@@ -157,16 +150,10 @@ def extract_intents(text: str) -> list[str]:
         stripped_line = raw_line.strip()
 
         normalized_line = (
-            stripped_line
-            .lower()
-            .replace("é", "e")
-            .replace("è", "e")
-            .replace("ê", "e")
+            stripped_line.lower().replace("é", "e").replace("è", "e").replace("ê", "e")
         )
 
-        if normalized_line.startswith(
-            "- intentions concernees"
-        ):
+        if normalized_line.startswith("- intentions concernees"):
             reading_intents = True
             continue
 
@@ -179,10 +166,7 @@ def extract_intents(text: str) -> list[str]:
         if not stripped_line:
             continue
 
-        if (
-            stripped_line.startswith("- ")
-            and ":" in stripped_line
-        ):
+        if stripped_line.startswith("- ") and ":" in stripped_line:
             break
 
         if stripped_line.startswith("-"):
@@ -209,15 +193,9 @@ def create_chunk_id(
     """
     Crée un identifiant stable pour chaque chunk.
     """
-    raw_value = (
-        f"{relative_path}:"
-        f"{chunk_index}:"
-        f"{chunk_text}"
-    )
+    raw_value = f"{relative_path}:" f"{chunk_index}:" f"{chunk_text}"
 
-    return hashlib.sha256(
-        raw_value.encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(raw_value.encode("utf-8")).hexdigest()
 
 
 def load_markdown_documents() -> list[dict[str, Any]]:
@@ -226,15 +204,11 @@ def load_markdown_documents() -> list[dict[str, Any]]:
     """
     documents: list[dict[str, Any]] = []
 
-    markdown_files = sorted(
-        DOCUMENTS_DIR.rglob("*.md")
-    )
+    markdown_files = sorted(DOCUMENTS_DIR.rglob("*.md"))
 
     for file_path in markdown_files:
         try:
-            text = file_path.read_text(
-                encoding="utf-8"
-            )
+            text = file_path.read_text(encoding="utf-8")
 
         except UnicodeDecodeError:
             text = file_path.read_text(
@@ -245,14 +219,10 @@ def load_markdown_documents() -> list[dict[str, Any]]:
         text = normalize_text(text)
 
         if not text:
-            print(
-                f"[IGNORÉ] Fichier vide : {file_path}"
-            )
+            print(f"[IGNORÉ] Fichier vide : {file_path}")
             continue
 
-        relative_path = file_path.relative_to(
-            DOCUMENTS_DIR
-        )
+        relative_path = file_path.relative_to(DOCUMENTS_DIR)
 
         domain = get_domain(file_path)
 
@@ -266,9 +236,7 @@ def load_markdown_documents() -> list[dict[str, Any]]:
         documents.append(
             {
                 "path": file_path,
-                "relative_path": str(
-                    relative_path
-                ).replace("\\", "/"),
+                "relative_path": str(relative_path).replace("\\", "/"),
                 "filename": file_path.name,
                 "domain": domain,
                 "title": title,
@@ -296,28 +264,19 @@ def reset_chroma_database() -> None:
 def ingest_documents() -> None:
     if not DOCUMENTS_DIR.exists():
         raise FileNotFoundError(
-            "Dossier des documents introuvable : "
-            f"{DOCUMENTS_DIR}"
+            "Dossier des documents introuvable : " f"{DOCUMENTS_DIR}"
         )
 
     print("Chargement du modèle d'embedding...")
 
-    embedding_model = SentenceTransformer(
-        EMBEDDING_MODEL_NAME
-    )
+    embedding_model = SentenceTransformer(EMBEDDING_MODEL_NAME)
 
     source_documents = load_markdown_documents()
 
     if not source_documents:
-        raise RuntimeError(
-            "Aucun fichier Markdown trouvé dans "
-            f"{DOCUMENTS_DIR}"
-        )
+        raise RuntimeError("Aucun fichier Markdown trouvé dans " f"{DOCUMENTS_DIR}")
 
-    print(
-        "Documents Markdown trouvés : "
-        f"{len(source_documents)}"
-    )
+    print("Documents Markdown trouvés : " f"{len(source_documents)}")
 
     documents_without_intents = [
         document["relative_path"]
@@ -326,25 +285,19 @@ def ingest_documents() -> None:
     ]
 
     if documents_without_intents:
-        print(
-            "\n[ATTENTION] Documents sans intention détectée :"
-        )
+        print("\n[ATTENTION] Documents sans intention détectée :")
 
         for relative_path in documents_without_intents:
             print(f"  - {relative_path}")
 
     reset_chroma_database()
 
-    client = chromadb.PersistentClient(
-        path=str(CHROMA_DIR)
-    )
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
 
     collection = client.get_or_create_collection(
         name=COLLECTION_NAME,
         metadata={
-            "description": (
-                "Documents officiels et informatifs NARSA"
-            ),
+            "description": ("Documents officiels et informatifs NARSA"),
             "embedding_model": EMBEDDING_MODEL_NAME,
             "hnsw:space": "cosine",
         },
@@ -364,9 +317,7 @@ def ingest_documents() -> None:
     intent_counts: dict[str, int] = {}
 
     for document in source_documents:
-        chunks = split_text(
-            document["text"]
-        )
+        chunks = split_text(document["text"])
 
         domain = document["domain"]
         intents = document["intents"]
@@ -382,9 +333,7 @@ def ingest_documents() -> None:
 
         for chunk_index, chunk in enumerate(chunks):
             chunk_id = create_chunk_id(
-                relative_path=document[
-                    "relative_path"
-                ],
+                relative_path=document["relative_path"],
                 chunk_index=chunk_index,
                 chunk_text=chunk,
             )
@@ -401,12 +350,9 @@ def ingest_documents() -> None:
                 "domain": domain,
                 "title": document["title"],
                 "filename": document["filename"],
-                "relative_path": document[
-                    "relative_path"
-                ],
+                "relative_path": document["relative_path"],
                 "chunk_index": chunk_index,
                 "document_type": "markdown",
-
                 # ChromaDB stocke ici une chaîne,
                 # pas directement une liste Python.
                 "intents": intents_text,
@@ -414,14 +360,10 @@ def ingest_documents() -> None:
 
             all_ids.append(chunk_id)
             all_documents.append(chunk)
-            all_embedding_texts.append(
-                embedding_text
-            )
+            all_embedding_texts.append(embedding_text)
             all_metadatas.append(metadata)
 
-    print(
-        f"Chunks générés : {len(all_documents)}"
-    )
+    print(f"Chunks générés : {len(all_documents)}")
 
     print("Génération des embeddings...")
 
@@ -441,31 +383,20 @@ def ingest_documents() -> None:
 
     print("\nIndexation terminée.")
 
-    print(
-        f"Base ChromaDB : {CHROMA_DIR}"
-    )
+    print(f"Base ChromaDB : {CHROMA_DIR}")
 
-    print(
-        f"Collection : {COLLECTION_NAME}"
-    )
+    print(f"Collection : {COLLECTION_NAME}")
 
-    print(
-        "Nombre total de chunks : "
-        f"{collection.count()}"
-    )
+    print("Nombre total de chunks : " f"{collection.count()}")
 
     print("\nChunks par domaine :")
 
-    for domain, count in sorted(
-        domain_counts.items()
-    ):
+    for domain, count in sorted(domain_counts.items()):
         print(f"  - {domain}: {count}")
 
     print("\nIntentions détectées :")
 
-    for intent, count in sorted(
-        intent_counts.items()
-    ):
+    for intent, count in sorted(intent_counts.items()):
         print(f"  - {intent}: {count}")
 
 

@@ -7,7 +7,6 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 load_dotenv(PROJECT_ROOT / ".env")
@@ -80,34 +79,25 @@ class Settings:
         ]
 
         # --- Groq (génération et transcription) ---
-        self.groq_api_key = (
-            os.getenv("GROQ_API_KEY") or ""
-        ).strip()
-        self.groq_model = (
-            os.getenv("GROQ_MODEL")
-            or "openai/gpt-oss-120b"
-        ).strip()
+        self.groq_api_key = (os.getenv("GROQ_API_KEY") or "").strip()
+        self.groq_model = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
 
         # Modèles de repli essayés quand la limite du modèle
         # principal est atteinte (chaque modèle a sa propre limite).
         self.groq_fallback_models = [
             model.strip()
             for model in (
-                os.getenv("GROQ_FALLBACK_MODELS")
-                or "openai/gpt-oss-20b"
+                os.getenv("GROQ_FALLBACK_MODELS") or "openai/gpt-oss-20b"
             ).split(",")
             if model.strip()
         ]
         self.groq_transcription_model = (
-            os.getenv("GROQ_TRANSCRIPTION_MODEL")
-            or "whisper-large-v3"
+            os.getenv("GROQ_TRANSCRIPTION_MODEL") or "whisper-large-v3"
         ).strip()
 
         # Repos d'un modèle après un 429, quand Groq n'annonce pas
         # lui-même le délai (en-tête retry-after).
-        self.quota_cooldown_seconds = float(
-            _get_int("QUOTA_COOLDOWN_SECONDS", 60)
-        )
+        self.quota_cooldown_seconds = float(_get_int("QUOTA_COOLDOWN_SECONDS", 60))
 
         # --- Base de données ---
         self.database_url = (
@@ -116,24 +106,16 @@ class Settings:
         ).strip()
 
         # --- Espace administration ---
-        self.admin_username = (
-            os.getenv("ADMIN_USERNAME") or "agent"
-        ).strip()
-        self.admin_password = (
-            os.getenv("ADMIN_PASSWORD") or "narsa2026"
-        ).strip()
+        self.admin_username = (os.getenv("ADMIN_USERNAME") or "agent").strip()
+        self.admin_password = (os.getenv("ADMIN_PASSWORD") or "narsa2026").strip()
         self.admin_display_name = (
-            os.getenv("ADMIN_DISPLAY_NAME")
-            or "Agent NARSA"
+            os.getenv("ADMIN_DISPLAY_NAME") or "Agent NARSA"
         ).strip()
         self.admin_token_ttl_minutes = _get_int(
             "ADMIN_TOKEN_TTL_MINUTES",
             480,
         )
-        self.admin_secret = (
-            os.getenv("ADMIN_SECRET")
-            or "narsa-secret-local"
-        ).strip()
+        self.admin_secret = (os.getenv("ADMIN_SECRET") or "narsa-secret-local").strip()
 
         # Autorise les identifiants de démonstration (tests et
         # poste de développement uniquement).
@@ -161,27 +143,19 @@ class Settings:
             "EMAIL_ENABLED",
             True,
         )
-        self.smtp_host = (
-            os.getenv("SMTP_HOST") or ""
-        ).strip()
+        self.smtp_host = (os.getenv("SMTP_HOST") or "").strip()
         self.smtp_port = _get_int("SMTP_PORT", 587)
-        self.smtp_username = (
-            os.getenv("SMTP_USERNAME") or ""
-        ).strip()
+        self.smtp_username = (os.getenv("SMTP_USERNAME") or "").strip()
         self.smtp_password = os.getenv("SMTP_PASSWORD") or ""
         self.smtp_use_tls = _get_bool("SMTP_USE_TLS", True)
         self.smtp_use_ssl = _get_bool("SMTP_USE_SSL", False)
-        self.smtp_timeout = float(
-            _get_int("SMTP_TIMEOUT", 10)
-        )
+        self.smtp_timeout = float(_get_int("SMTP_TIMEOUT", 10))
         self.email_sender = (
-            os.getenv("EMAIL_SENDER")
-            or "no-reply@narsa.gov.ma"
+            os.getenv("EMAIL_SENDER") or "no-reply@narsa.gov.ma"
         ).strip()
         self.portal_url = (
-            os.getenv("PORTAL_URL")
-            or "http://127.0.0.1:8000"
-        ).strip().rstrip("/")
+            (os.getenv("PORTAL_URL") or "http://127.0.0.1:8000").strip().rstrip("/")
+        )
 
         # --- Cache des réponses ---
         self.answer_cache_enabled = _get_bool(
@@ -223,9 +197,7 @@ class Settings:
         ).strip()
 
         # --- Sauvegardes ---
-        self.backup_dir = PROJECT_ROOT / (
-            os.getenv("BACKUP_DIR") or "backups"
-        )
+        self.backup_dir = PROJECT_ROOT / (os.getenv("BACKUP_DIR") or "backups")
         self.backup_keep = max(1, _get_int("BACKUP_KEEP", 14))
 
         # --- Frontend statique ---
@@ -233,9 +205,7 @@ class Settings:
             "SERVE_FRONTEND",
             True,
         )
-        self.frontend_dir = (
-            PROJECT_ROOT / "frontend" / "web"
-        )
+        self.frontend_dir = PROJECT_ROOT / "frontend" / "web"
 
     @property
     def generation_enabled(self) -> bool:
@@ -246,22 +216,14 @@ class Settings:
         problems: list[str] = []
 
         if self.admin_password in WEAK_ADMIN_PASSWORDS:
-            problems.append(
-                "ADMIN_PASSWORD utilise la valeur par défaut publique"
-            )
+            problems.append("ADMIN_PASSWORD utilise la valeur par défaut publique")
         elif len(self.admin_password) < 12:
-            problems.append(
-                "ADMIN_PASSWORD doit faire au moins 12 caractères"
-            )
+            problems.append("ADMIN_PASSWORD doit faire au moins 12 caractères")
 
         if self.admin_secret in WEAK_ADMIN_SECRETS:
-            problems.append(
-                "ADMIN_SECRET utilise la valeur par défaut publique"
-            )
+            problems.append("ADMIN_SECRET utilise la valeur par défaut publique")
         elif len(self.admin_secret) < 32:
-            problems.append(
-                "ADMIN_SECRET doit faire au moins 32 caractères"
-            )
+            problems.append("ADMIN_SECRET doit faire au moins 32 caractères")
 
         return problems
 
@@ -280,8 +242,8 @@ class Settings:
             "Configuration d'administration non sûre : "
             + " ; ".join(problems)
             + ". Renseignez des valeurs fortes dans .env, par "
-            "exemple ADMIN_SECRET=$(python -c \"import secrets;"
-            "print(secrets.token_urlsafe(48))\"), ou mettez "
+            'exemple ADMIN_SECRET=$(python -c "import secrets;'
+            'print(secrets.token_urlsafe(48))"), ou mettez '
             "ALLOW_INSECURE_DEFAULTS=true en développement."
         )
 

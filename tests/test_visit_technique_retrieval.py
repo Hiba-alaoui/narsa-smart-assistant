@@ -15,23 +15,15 @@ from backend.app.rag.retriever import (
 )
 from backend.app.routes.ask import FORM_MAPPING
 
-
-GENERAL_VISIT_QUESTION = (
-    "Quels documents faut-il pour une visite technique ?"
-)
+GENERAL_VISIT_QUESTION = "Quels documents faut-il pour une visite technique ?"
 
 MUTATION_VISIT_QUESTION = (
-    "Quels documents de visite technique faut-il pour "
-    "la mutation d’un véhicule ?"
+    "Quels documents de visite technique faut-il pour " "la mutation d’un véhicule ?"
 )
 
-MUTATION_QUESTION = (
-    "Quels documents faut-il pour la mutation d’un véhicule ?"
-)
+MUTATION_QUESTION = "Quels documents faut-il pour la mutation d’un véhicule ?"
 
-VISIT_APPOINTMENT_QUESTION = (
-    "Comment prendre rendez-vous pour une visite technique ?"
-)
+VISIT_APPOINTMENT_QUESTION = "Comment prendre rendez-vous pour une visite technique ?"
 
 
 DOCUMENTS = [
@@ -47,8 +39,7 @@ DOCUMENTS = [
             "title": "Contrôle technique exigé lors de la mutation",
             "filename": "controle_technique_mutation_narsa.md",
             "relative_path": (
-                "visite_technique/"
-                "controle_technique_mutation_narsa.md"
+                "visite_technique/" "controle_technique_mutation_narsa.md"
             ),
             "chunk_index": 0,
             "intents": (
@@ -84,8 +75,7 @@ DOCUMENTS = [
             "relative_path": "vehicule/mutation_vehicule_narsa.md",
             "chunk_index": 0,
             "intents": (
-                "mutation_vehicule, changement_proprietaire, "
-                "vehicule_vendu"
+                "mutation_vehicule, changement_proprietaire, " "vehicule_vendu"
             ),
         },
         0.15,
@@ -96,10 +86,7 @@ DOCUMENTS = [
             "domain": "visite_technique",
             "title": "Rendez-vous pour une visite technique",
             "filename": "rendez_vous_controle_technique.md",
-            "relative_path": (
-                "visite_technique/"
-                "rendez_vous_controle_technique.md"
-            ),
+            "relative_path": ("visite_technique/" "rendez_vous_controle_technique.md"),
             "chunk_index": 0,
             "intents": (
                 "visite_technique_rdv, visite_technique_centre, "
@@ -135,16 +122,11 @@ class FakeCollection:
         **kwargs: Any,
     ) -> dict[str, list[list[Any]]]:
         self.last_where = kwargs.get("where")
-        allowed_domains = self._allowed_domains(
-            self.last_where
-        )
+        allowed_domains = self._allowed_domains(self.last_where)
         selected = [
             item
             for item in DOCUMENTS
-            if (
-                not allowed_domains
-                or item[1]["domain"] in allowed_domains
-            )
+            if (not allowed_domains or item[1]["domain"] in allowed_domains)
         ]
         selected.sort(key=lambda item: item[2])
 
@@ -212,9 +194,7 @@ def test_a_general_visit_documents_has_no_mutation_context(
             "visite_technique_documents",
         ),
     )
-    result = build_rag(build_retriever()).search(
-        GENERAL_VISIT_QUESTION
-    )
+    result = build_rag(build_retriever()).search(GENERAL_VISIT_QUESTION)
 
     assert result["domain"] == "visite_technique"
     assert result["intent"] == "visite_technique_documents"
@@ -235,47 +215,27 @@ def test_b_combined_question_prioritizes_control_document(
         ),
     )
     retriever = build_retriever()
-    result = build_rag(retriever).search(
-        MUTATION_VISIT_QUESTION
-    )
+    result = build_rag(retriever).search(MUTATION_VISIT_QUESTION)
 
     assert retriever.collection.last_where == {
-        "domain": {
-            "$in": ["vehicule", "visite_technique"]
-        }
+        "domain": {"$in": ["vehicule", "visite_technique"]}
     }
     assert result["status"] == "context_found"
-    assert result["contexts"][0]["filename"] == (
-        "controle_technique_mutation_narsa.md"
-    )
+    assert result["contexts"][0]["filename"] == ("controle_technique_mutation_narsa.md")
     assert result["contexts"][0]["context_coverage"] == 1.0
-    assert result["sources"][0]["filename"] == (
-        "controle_technique_mutation_narsa.md"
-    )
-    assert "procès-verbal de contrôle technique" in (
-        result["contexts"][0]["content"]
-    )
+    assert result["sources"][0]["filename"] == ("controle_technique_mutation_narsa.md")
+    assert "procès-verbal de contrôle technique" in (result["contexts"][0]["content"])
     assert "centre agréé" in result["contexts"][0]["content"]
-    assert "véhicule concerné" in (
-        result["contexts"][0]["content"]
+    assert "véhicule concerné" in (result["contexts"][0]["content"])
+
+    grounded_answer = NarsaGenerationService._build_extractive_fallback(
+        result["contexts"]
     )
 
-    grounded_answer = (
-        NarsaGenerationService
-        ._build_extractive_fallback(
-            result["contexts"]
-        )
-    )
-
-    assert "procès-verbal de contrôle technique" in (
-        grounded_answer
-    )
+    assert "procès-verbal de contrôle technique" in (grounded_answer)
     assert "centre agréé" in grounded_answer
     assert "véhicule concerné" in grounded_answer
-    assert (
-        "informations fiables suffisantes"
-        not in grounded_answer
-    )
+    assert "informations fiables suffisantes" not in grounded_answer
     assert "visite technique" in result["retrieval_query"].lower()
     assert "documents" in result["retrieval_query"].lower()
     assert "mutation" in result["retrieval_query"].lower()
@@ -293,24 +253,14 @@ def test_c_plain_mutation_keeps_general_documents_and_forms(
         ),
     )
     retriever = build_retriever()
-    result = build_rag(retriever).search(
-        MUTATION_QUESTION
-    )
+    result = build_rag(retriever).search(MUTATION_QUESTION)
 
-    assert retriever.collection.last_where == {
-        "domain": "vehicule"
-    }
-    assert {
-        context["filename"]
-        for context in result["contexts"]
-    } == {
+    assert retriever.collection.last_where == {"domain": "vehicule"}
+    assert {context["filename"] for context in result["contexts"]} == {
         "portail_mutation_vehicules.md",
         "mutation_vehicule_narsa.md",
     }
-    assert [
-        form["filename"]
-        for form in FORM_MAPPING["mutation_vehicule"]
-    ] == [
+    assert [form["filename"] for form in FORM_MAPPING["mutation_vehicule"]] == [
         "formulaire_carte_grise_formule_bi.pdf",
         "formulaire_carte_grise_formule_bii.pdf",
     ]
@@ -327,11 +277,7 @@ def test_d_visit_appointment_keeps_appointment_document(
             "visite_technique_rdv",
         ),
     )
-    result = build_rag(build_retriever()).search(
-        VISIT_APPOINTMENT_QUESTION
-    )
+    result = build_rag(build_retriever()).search(VISIT_APPOINTMENT_QUESTION)
 
     assert result["status"] == "context_found"
-    assert result["contexts"][0]["filename"] == (
-        "rendez_vous_controle_technique.md"
-    )
+    assert result["contexts"][0]["filename"] == ("rendez_vous_controle_technique.md")

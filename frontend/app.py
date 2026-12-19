@@ -92,24 +92,18 @@ def display_forms(
             "Formulaire NARSA",
         )
 
-        download_url = form.get(
-            "download_url"
-        )
+        download_url = form.get("download_url")
 
         if not download_url:
             continue
 
         full_url = (
             download_url
-            if download_url.startswith(
-                ("http://", "https://")
-            )
+            if download_url.startswith(("http://", "https://"))
             else f"{API_BASE_URL}{download_url}"
         )
 
-        button_label = form.get(
-            "button_label"
-        ) or f"📄 Télécharger : {title}"
+        button_label = form.get("button_label") or f"📄 Télécharger : {title}"
 
         st.link_button(
             label=button_label,
@@ -168,9 +162,7 @@ def display_metadata(
                 f"{confidence * 100:.1f} %",
             )
 
-            st.write(
-                f"**Domaine :** `{domain}`"
-            )
+            st.write(f"**Domaine :** `{domain}`")
 
         with col2:
             st.metric(
@@ -178,9 +170,7 @@ def display_metadata(
                 attempts,
             )
 
-            st.write(
-                f"**Intention :** `{intent}`"
-            )
+            st.write(f"**Intention :** `{intent}`")
 
         st.write(
             "**Réponse générée :**",
@@ -192,53 +182,35 @@ def display_metadata(
             used_contexts_count,
         )
 
-        finish_reason = response_data.get(
-            "finish_reason"
-        )
+        finish_reason = response_data.get("finish_reason")
 
         if finish_reason:
-            st.write(
-                f"**Fin de génération :** `{finish_reason}`"
-            )
+            st.write(f"**Fin de génération :** `{finish_reason}`")
 
         sources = sources_for_display(
             response_data=response_data,
             technical_details_enabled=True,
         )
         if sources:
-            st.markdown(
-                "**Sources techniques :**"
-            )
+            st.markdown("**Sources techniques :**")
 
             for source in sources:
-                title = (
-                    source.get("title")
-                    or "Document NARSA"
-                )
+                title = source.get("title") or "Document NARSA"
 
                 filename = source.get(
                     "filename",
                     "",
                 )
 
-                score = source.get(
-                    "best_similarity_score"
-                )
+                score = source.get("best_similarity_score")
 
-                st.markdown(
-                    f"- **{title}**"
-                )
+                st.markdown(f"- **{title}**")
 
                 if filename:
-                    st.caption(
-                        f"Fichier : {filename}"
-                    )
+                    st.caption(f"Fichier : {filename}")
 
                 if score is not None:
-                    st.caption(
-                        "Score de similarité : "
-                        f"{score:.4f}"
-                    )
+                    st.caption("Score de similarité : " f"{score:.4f}")
 
         timing_labels = (
             ("Classification", "classification_time_ms"),
@@ -251,9 +223,7 @@ def display_metadata(
 
         for label, key in timing_labels:
             duration = metadata.get(key, 0.0)
-            st.caption(
-                f"{label} : {duration:.2f} ms"
-            )
+            st.caption(f"{label} : {duration:.2f} ms")
 
 
 def display_service_links(
@@ -292,10 +262,7 @@ initialize_session_state()
 
 st.title("🚗 Assistant intelligent NARSA")
 
-st.caption(
-    "Assistant basé sur la classification d’intentions, "
-    "le RAG et Groq."
-)
+st.caption("Assistant basé sur la classification d’intentions, " "le RAG et Groq.")
 
 
 with st.sidebar:
@@ -335,28 +302,16 @@ with st.sidebar:
 
         st.rerun()
 
-    st.info(
-        "L’API FastAPI doit rester active sur "
-        "http://127.0.0.1:8000"
-    )
+    st.info("L’API FastAPI doit rester active sur " "http://127.0.0.1:8000")
 
 
 for message in st.session_state.messages:
-    with st.chat_message(
-        message["role"]
-    ):
-        st.markdown(
-            message["content"]
-        )
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
 
-        metadata = message.get(
-            "metadata"
-        )
+        metadata = message.get("metadata")
 
-        if (
-            message["role"] == "assistant"
-            and metadata
-        ):
+        if message["role"] == "assistant" and metadata:
             display_forms(
                 metadata.get(
                     "forms",
@@ -366,20 +321,14 @@ for message in st.session_state.messages:
             display_service_links(metadata)
 
             if show_technical_details:
-                display_metadata(
-                    metadata
-                )
+                display_metadata(metadata)
 
 
-question = st.chat_input(
-    "Posez votre question à la NARSA..."
-)
+question = st.chat_input("Posez votre question à la NARSA...")
 
 
 if question:
-    previous_context = previous_context_from_messages(
-        st.session_state.messages
-    )
+    previous_context = previous_context_from_messages(st.session_state.messages)
 
     st.session_state.messages.append(
         {
@@ -393,9 +342,7 @@ if question:
         st.markdown(question)
 
     with st.chat_message("assistant"):
-        with st.spinner(
-            "Recherche dans les documents NARSA..."
-        ):
+        with st.spinner("Recherche dans les documents NARSA..."):
             try:
                 response_data = call_api(
                     question=question,
@@ -419,9 +366,7 @@ if question:
                 display_service_links(response_data)
 
                 if show_technical_details:
-                    display_metadata(
-                        response_data
-                    )
+                    display_metadata(response_data)
 
                 append_assistant_message(
                     content=answer,
@@ -443,8 +388,7 @@ if question:
 
             except requests.Timeout:
                 error_message = (
-                    "La requête a pris trop de temps. "
-                    "Veuillez réessayer."
+                    "La requête a pris trop de temps. " "Veuillez réessayer."
                 )
 
                 st.error(error_message)
@@ -454,10 +398,7 @@ if question:
                 )
 
             except requests.HTTPError as error:
-                error_message = (
-                    "L’API a retourné une erreur : "
-                    f"{error}"
-                )
+                error_message = "L’API a retourné une erreur : " f"{error}"
 
                 st.error(error_message)
 
@@ -466,10 +407,7 @@ if question:
                 )
 
             except Exception as error:
-                error_message = (
-                    "Une erreur inattendue est survenue : "
-                    f"{error}"
-                )
+                error_message = "Une erreur inattendue est survenue : " f"{error}"
 
                 st.error(error_message)
 

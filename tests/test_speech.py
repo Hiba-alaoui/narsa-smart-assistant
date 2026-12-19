@@ -10,7 +10,6 @@ from backend.app.ai import speech
 from backend.app.main import app
 from backend.app.routes import ask as ask_module
 
-
 client = TestClient(app)
 
 
@@ -34,7 +33,10 @@ def test_speech_returns_wav(monkeypatch):
 def test_speech_rejects_unknown_language_and_long_text(monkeypatch):
     monkeypatch.setattr(ask_module, "synthesize", lambda text, language: b"x")
 
-    assert client.post("/ask/speech", json={"text": "Hello", "language": "en"}).status_code == 422
+    assert (
+        client.post("/ask/speech", json={"text": "Hello", "language": "en"}).status_code
+        == 422
+    )
     too_long = "a" * (speech.MAX_SPEECH_CHARS + 1)
     assert client.post("/ask/speech", json={"text": too_long}).status_code == 422
 

@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 import unicodedata
 
-
 """
 Détection de langue et normalisation vers le français.
 
@@ -25,9 +24,7 @@ RESPONSE_LANGUAGES = {
     LANGUAGE_FRENCH: "français",
     LANGUAGE_ARABIC: "arabe standard",
     LANGUAGE_DARIJA: "darija marocaine écrite en alphabet arabe",
-    LANGUAGE_ARABIZI: (
-        "darija marocaine écrite en lettres latines (arabizi)"
-    ),
+    LANGUAGE_ARABIZI: ("darija marocaine écrite en lettres latines (arabizi)"),
 }
 
 _ARABIC_BLOCK = re.compile(r"[؀-ۿ]")
@@ -213,9 +210,7 @@ def _strip_accents(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower())
 
     return "".join(
-        character
-        for character in decomposed
-        if unicodedata.category(character) != "Mn"
+        character for character in decomposed if unicodedata.category(character) != "Mn"
     )
 
 
@@ -231,10 +226,7 @@ def detect_language(text: str) -> str:
     arabic_characters = len(_ARABIC_BLOCK.findall(text))
 
     if arabic_characters >= 2:
-        if any(
-            marker in text
-            for marker in DARIJA_ARABIC_MARKERS
-        ):
+        if any(marker in text for marker in DARIJA_ARABIC_MARKERS):
             return LANGUAGE_DARIJA
 
         return LANGUAGE_ARABIC
@@ -242,17 +234,11 @@ def detect_language(text: str) -> str:
     normalized = _strip_accents(text)
     padded = f" {normalized} "
 
-    arabizi_hits = sum(
-        1
-        for marker in ARABIZI_MARKERS
-        if marker in padded
-    )
+    arabizi_hits = sum(1 for marker in ARABIZI_MARKERS if marker in padded)
 
     # Les chiffres utilisés comme lettres (3, 7, 9) sont un
     # indice fort d'arabizi.
-    letter_digits = len(
-        re.findall(r"[a-z][3579][a-z]", normalized)
-    )
+    letter_digits = len(re.findall(r"[a-z][3579][a-z]", normalized))
 
     if arabizi_hits >= 1 or letter_digits >= 1:
         return LANGUAGE_ARABIZI
@@ -337,17 +323,10 @@ def response_instruction(language: str) -> str:
 # Message affiché lorsque la réponse documentaire ne peut pas
 # être traduite (génération indisponible).
 UNTRANSLATED_NOTICE = {
-    LANGUAGE_ARABIC: (
-        "الوثائق الرسمية متوفرة بالفرنسية. إليك المعلومات "
-        "المطلوبة :"
-    ),
-    LANGUAGE_DARIJA: (
-        "الوثائق الرسمية كاينة بالفرنسية. ها المعلومات "
-        "اللي طلبتي :"
-    ),
+    LANGUAGE_ARABIC: ("الوثائق الرسمية متوفرة بالفرنسية. إليك المعلومات " "المطلوبة :"),
+    LANGUAGE_DARIJA: ("الوثائق الرسمية كاينة بالفرنسية. ها المعلومات " "اللي طلبتي :"),
     LANGUAGE_ARABIZI: (
-        "Les documents officiels sont en français. Voici "
-        "l'information demandée :"
+        "Les documents officiels sont en français. Voici " "l'information demandée :"
     ),
 }
 

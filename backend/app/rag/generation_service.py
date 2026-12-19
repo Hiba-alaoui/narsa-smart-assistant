@@ -21,7 +21,6 @@ from backend.app.rag.rag_service import (
     get_rag_service,
 )
 
-
 load_dotenv()
 
 
@@ -90,36 +89,17 @@ class NarsaGenerationService:
         max_retries: int = DEFAULT_MAX_RETRIES,
         retry_base_delay: float = DEFAULT_RETRY_BASE_DELAY,
         retry_max_delay: float = DEFAULT_RETRY_MAX_DELAY,
-        extractive_score_threshold: float = (
-            DEFAULT_EXTRACTIVE_SCORE_THRESHOLD
-        ),
-        extractive_max_content_chars: int = (
-            DEFAULT_EXTRACTIVE_MAX_CONTENT_CHARS
-        ),
+        extractive_score_threshold: float = (DEFAULT_EXTRACTIVE_SCORE_THRESHOLD),
+        extractive_max_content_chars: int = (DEFAULT_EXTRACTIVE_MAX_CONTENT_CHARS),
     ) -> None:
-        self.api_key = (
-            settings.groq_api_key
-            or os.getenv("GROQ_API_KEY")
-            or ""
-        )
+        self.api_key = settings.groq_api_key or os.getenv("GROQ_API_KEY") or ""
 
-        self.model_name = (
-            model_name
-            or settings.groq_model
-            or DEFAULT_MODEL
-        )
+        self.model_name = model_name or settings.groq_model or DEFAULT_MODEL
 
         # Chaîne de modèles : principal puis replis, sans doublon.
-        fallbacks = (
-            list(settings.groq_fallback_models)
-            or list(DEFAULT_FALLBACK_MODELS)
-        )
-        self.model_chain = list(
-            dict.fromkeys([self.model_name, *fallbacks])
-        )
-        self.quota_cooldown_seconds = (
-            settings.quota_cooldown_seconds
-        )
+        fallbacks = list(settings.groq_fallback_models) or list(DEFAULT_FALLBACK_MODELS)
+        self.model_chain = list(dict.fromkeys([self.model_name, *fallbacks]))
+        self.quota_cooldown_seconds = settings.quota_cooldown_seconds
         self._model_blocked_until: dict[str, float] = {}
 
         self.max_contexts = min(
@@ -161,19 +141,12 @@ class NarsaGenerationService:
             extractive_max_content_chars,
         )
 
-        self.rag_service = (
-            rag_service
-            or get_rag_service()
-        )
+        self.rag_service = rag_service or get_rag_service()
 
         # Sans clé API, le service reste utilisable :
         # les réponses sont alors construites uniquement à
         # partir des extraits documentaires (mode extractif).
-        self.client = (
-            GroqClient(api_key=self.api_key)
-            if self.api_key
-            else None
-        )
+        self.client = GroqClient(api_key=self.api_key) if self.api_key else None
 
         if self.client is None:
             print(
@@ -183,10 +156,7 @@ class NarsaGenerationService:
         else:
             print("Service de génération Groq chargé.")
             print(f"Modèle utilisé : {self.model_name}")
-            print(
-                "Nombre maximal de nouvelles tentatives : "
-                f"{self.max_retries}"
-            )
+            print("Nombre maximal de nouvelles tentatives : " f"{self.max_retries}")
 
     @property
     def generation_enabled(self) -> bool:
@@ -211,13 +181,9 @@ class NarsaGenerationService:
         cleaned_question = question.strip()
 
         if len(cleaned_question) < 2:
-            raise ValueError(
-                "La question doit contenir au moins 2 caractères."
-            )
+            raise ValueError("La question doit contenir au moins 2 caractères.")
 
-        retrieval_question = (
-            search_question or cleaned_question
-        ).strip()
+        retrieval_question = (search_question or cleaned_question).strip()
 
         rag_result = self.rag_service.search(
             question=retrieval_question,
@@ -235,9 +201,7 @@ class NarsaGenerationService:
                 "finish_reason": None,
                 "generation_attempts": 0,
                 "generation_time_ms": 0.0,
-                "total_time_ms": self._elapsed_ms(
-                    total_started_at
-                ),
+                "total_time_ms": self._elapsed_ms(total_started_at),
                 "extractive": False,
             }
 
@@ -258,9 +222,7 @@ class NarsaGenerationService:
                 "finish_reason": None,
                 "generation_attempts": 0,
                 "generation_time_ms": 0.0,
-                "total_time_ms": self._elapsed_ms(
-                    total_started_at
-                ),
+                "total_time_ms": self._elapsed_ms(total_started_at),
                 "extractive": False,
             }
 
@@ -272,9 +234,7 @@ class NarsaGenerationService:
         print(
             "Sources RAG sélectionnées :",
             [
-                context.get("filename")
-                or context.get("title")
-                or "source inconnue"
+                context.get("filename") or context.get("title") or "source inconnue"
                 for context in contexts
             ],
         )
@@ -285,32 +245,23 @@ class NarsaGenerationService:
         ):
             extractive_answer = self._build_concise_extractive_answer(
                 question=cleaned_question,
-                content=self._content_for_extraction(
-                    contexts[0]
-                ),
+                content=self._content_for_extraction(contexts[0]),
             )
 
-            if (
-                extractive_answer
-                and self._is_complete_answer(
-                    extractive_answer,
-                    finish_reason=None,
-                )
+            if extractive_answer and self._is_complete_answer(
+                extractive_answer,
+                finish_reason=None,
             ):
                 return {
                     **rag_result,
-                    "answer": self._sanitize_answer(
-                        extractive_answer
-                    ),
+                    "answer": self._sanitize_answer(extractive_answer),
                     "generated": False,
                     "model": None,
                     "finish_reason": None,
                     "generation_attempts": 0,
                     "used_contexts_count": 1,
                     "generation_time_ms": 0.0,
-                    "total_time_ms": self._elapsed_ms(
-                        total_started_at
-                    ),
+                    "total_time_ms": self._elapsed_ms(total_started_at),
                     "extractive": True,
                 }
 
@@ -344,15 +295,11 @@ class NarsaGenerationService:
                 "used_contexts_count": len(contexts),
                 "generation_error": reason,
                 "generation_time_ms": 0.0,
-                "total_time_ms": self._elapsed_ms(
-                    total_started_at
-                ),
+                "total_time_ms": self._elapsed_ms(total_started_at),
                 "extractive": True,
             }
 
-        context_text = self._build_context(
-            contexts=contexts
-        )
+        context_text = self._build_context(contexts=contexts)
 
         prompt = self._build_prompt(
             question=cleaned_question,
@@ -364,19 +311,11 @@ class NarsaGenerationService:
 
         try:
             generation_started_at = perf_counter()
-            response, attempts = (
-                self._generate_with_retry(
-                    prompt=prompt
-                )
-            )
-            generation_time_ms = self._elapsed_ms(
-                generation_started_at
-            )
+            response, attempts = self._generate_with_retry(prompt=prompt)
+            generation_time_ms = self._elapsed_ms(generation_started_at)
 
         except Exception as error:
-            generation_time_ms = self._elapsed_ms(
-                generation_started_at
-            )
+            generation_time_ms = self._elapsed_ms(generation_started_at)
 
             return {
                 **rag_result,
@@ -389,52 +328,35 @@ class NarsaGenerationService:
                 "generated": False,
                 "model": self.model_name,
                 "finish_reason": None,
-                "generation_attempts": (
-                    self.max_retries + 1
-                ),
+                "generation_attempts": (self.max_retries + 1),
                 "used_contexts_count": len(contexts),
-                "generation_error": (
-                    f"{type(error).__name__}: {error}"
-                ),
+                "generation_error": (f"{type(error).__name__}: {error}"),
                 "generation_time_ms": generation_time_ms,
-                "total_time_ms": self._elapsed_ms(
-                    total_started_at
-                ),
+                "total_time_ms": self._elapsed_ms(total_started_at),
                 "extractive": False,
             }
 
-        finish_reason = self._extract_finish_reason(
-            response=response
-        )
+        finish_reason = self._extract_finish_reason(response=response)
 
         print(
             "Raison de fin :",
             finish_reason,
         )
 
-        answer_text = self._extract_response_text(
-            response=response
-        )
-        answer_text = self._sanitize_answer(
-            answer_text
-        )
+        answer_text = self._extract_response_text(response=response)
+        answer_text = self._sanitize_answer(answer_text)
 
         if not answer_text:
             return {
                 **rag_result,
-                "answer": (
-                    "Le modèle n’a retourné aucune "
-                    "réponse exploitable."
-                ),
+                "answer": ("Le modèle n’a retourné aucune " "réponse exploitable."),
                 "generated": False,
                 "model": self.model_name,
                 "finish_reason": finish_reason,
                 "generation_attempts": attempts,
                 "used_contexts_count": len(contexts),
                 "generation_time_ms": generation_time_ms,
-                "total_time_ms": self._elapsed_ms(
-                    total_started_at
-                ),
+                "total_time_ms": self._elapsed_ms(total_started_at),
                 "extractive": False,
             }
 
@@ -447,9 +369,7 @@ class NarsaGenerationService:
             "generation_attempts": attempts,
             "used_contexts_count": len(contexts),
             "generation_time_ms": generation_time_ms,
-            "total_time_ms": self._elapsed_ms(
-                total_started_at
-            ),
+            "total_time_ms": self._elapsed_ms(total_started_at),
             "extractive": False,
         }
 
@@ -464,18 +384,11 @@ class NarsaGenerationService:
         Un modèle dont le quota est épuisé est écarté jusqu'à la
         fin de sa période de repos.
         """
-        models = list(
-            getattr(self, "model_chain", None)
-            or [self.model_name]
-        )
+        models = list(getattr(self, "model_chain", None) or [self.model_name])
         blocked = getattr(self, "_model_blocked_until", {})
         now = time.time()
 
-        available = [
-            model
-            for model in models
-            if blocked.get(model, 0.0) <= now
-        ]
+        available = [model for model in models if blocked.get(model, 0.0) <= now]
 
         return available
 
@@ -521,10 +434,7 @@ class NarsaGenerationService:
 
         message = str(error).upper()
 
-        return (
-            "RESOURCE_EXHAUSTED" in message
-            or "QUOTA" in message
-        )
+        return "RESOURCE_EXHAUSTED" in message or "QUOTA" in message
 
     def _generate_with_retry(
         self,
@@ -567,9 +477,7 @@ class NarsaGenerationService:
         if last_error is not None:
             raise last_error
 
-        raise RuntimeError(
-            "Échec de génération sans erreur identifiable."
-        )
+        raise RuntimeError("Échec de génération sans erreur identifiable.")
 
     def _generate_on_model(
         self,
@@ -577,9 +485,7 @@ class NarsaGenerationService:
         model: str,
     ) -> tuple[Any, int]:
         """Appelle un modèle précis, avec une éventuelle reprise."""
-        total_attempts = (
-            self.max_retries + 1
-        )
+        total_attempts = self.max_retries + 1
 
         last_error: Exception | None = None
 
@@ -588,10 +494,7 @@ class NarsaGenerationService:
             total_attempts + 1,
         ):
             try:
-                print(
-                    f"Appel Groq ({model}) "
-                    f"{attempt}/{total_attempts}..."
-                )
+                print(f"Appel Groq ({model}) " f"{attempt}/{total_attempts}...")
 
                 response = self.client.chat(
                     model=model,
@@ -614,9 +517,7 @@ class NarsaGenerationService:
                     max_tokens=MAX_ANSWER_TOKENS,
                 )
 
-                finish_reason = self._extract_finish_reason(
-                    response
-                )
+                finish_reason = self._extract_finish_reason(response)
                 response_text = self._sanitize_answer(
                     self._extract_response_text(response)
                 )
@@ -626,8 +527,7 @@ class NarsaGenerationService:
                     finish_reason=finish_reason,
                 ):
                     raise IncompleteGenerationError(
-                        "Réponse incomplète "
-                        f"({finish_reason or 'raison inconnue'})."
+                        "Réponse incomplète " f"({finish_reason or 'raison inconnue'})."
                     )
 
                 return response, attempt
@@ -635,11 +535,7 @@ class NarsaGenerationService:
             except Exception as error:
                 last_error = error
 
-                status_code = (
-                    self._get_status_code(
-                        error=error
-                    )
-                )
+                status_code = self._get_status_code(error=error)
 
                 # Un quota épuisé ne se règle pas en réessayant :
                 # on bascule immédiatement sur un autre modèle.
@@ -649,35 +545,21 @@ class NarsaGenerationService:
                 ):
                     raise _QuotaExceeded(error) from error
 
-                retryable = (
-                    self._is_retryable_error(
-                        error=error,
-                        status_code=status_code,
-                    )
-                    or isinstance(
-                        error,
-                        IncompleteGenerationError,
-                    )
+                retryable = self._is_retryable_error(
+                    error=error,
+                    status_code=status_code,
+                ) or isinstance(
+                    error,
+                    IncompleteGenerationError,
                 )
 
-                print(
-                    "Erreur Groq : "
-                    f"{type(error).__name__}"
-                )
-                print(
-                    "Code HTTP détecté : "
-                    f"{status_code}"
-                )
+                print("Erreur Groq : " f"{type(error).__name__}")
+                print("Code HTTP détecté : " f"{status_code}")
 
-                if (
-                    not retryable
-                    or attempt >= total_attempts
-                ):
+                if not retryable or attempt >= total_attempts:
                     raise
 
-                delay = self._calculate_retry_delay(
-                    attempt=attempt
-                )
+                delay = self._calculate_retry_delay(attempt=attempt)
 
                 print(
                     "Erreur temporaire. "
@@ -690,9 +572,7 @@ class NarsaGenerationService:
         if last_error is not None:
             raise last_error
 
-        raise RuntimeError(
-            "Échec de génération sans erreur identifiable."
-        )
+        raise RuntimeError("Échec de génération sans erreur identifiable.")
 
     def _calculate_retry_delay(
         self,
@@ -701,10 +581,7 @@ class NarsaGenerationService:
         """
         Calcule une attente courte avant l'unique retry.
         """
-        exponential_delay = (
-            self.retry_base_delay
-            * (2 ** (attempt - 1))
-        )
+        exponential_delay = self.retry_base_delay * (2 ** (attempt - 1))
 
         limited_delay = min(
             exponential_delay,
@@ -758,10 +635,7 @@ class NarsaGenerationService:
         """
         Détermine si l'erreur est temporaire.
         """
-        if (
-            status_code
-            in RETRYABLE_STATUS_CODES
-        ):
+        if status_code in RETRYABLE_STATUS_CODES:
             return True
 
         error_text = str(error).upper()
@@ -777,10 +651,7 @@ class NarsaGenerationService:
             "TIMEOUT",
         )
 
-        return any(
-            marker in error_text
-            for marker in retryable_markers
-        )
+        return any(marker in error_text for marker in retryable_markers)
 
     @staticmethod
     def _extract_finish_reason(
@@ -840,17 +711,10 @@ class NarsaGenerationService:
 
             if source_key in selected_by_source:
                 selected_context = selected_by_source[source_key]
-                existing_content = str(
-                    selected_context.get("content") or ""
-                ).strip()
-                additional_content = str(
-                    context.get("content") or ""
-                ).strip()
+                existing_content = str(selected_context.get("content") or "").strip()
+                additional_content = str(context.get("content") or "").strip()
 
-                if (
-                    additional_content
-                    and additional_content not in existing_content
-                ):
+                if additional_content and additional_content not in existing_content:
                     selected_context["content"] = (
                         f"{existing_content}\n\n{additional_content}"
                         if existing_content
@@ -912,25 +776,16 @@ class NarsaGenerationService:
         if context_coverage < 0.8:
             return False
 
-        content = str(
-            best_context.get("content")
-            or ""
-        ).strip()
+        content = str(best_context.get("content") or "").strip()
 
-        return bool(
-            content
-            and len(content)
-            <= self.extractive_max_content_chars
-        )
+        return bool(content and len(content) <= self.extractive_max_content_chars)
 
     @staticmethod
     def _content_for_extraction(
         context: dict[str, Any],
     ) -> str:
         return str(
-            context.get("document_content")
-            or context.get("content")
-            or ""
+            context.get("document_content") or context.get("content") or ""
         ).strip()
 
     @classmethod
@@ -940,11 +795,9 @@ class NarsaGenerationService:
         content: str,
     ) -> str:
         if cls._asks_for_procedure(question):
-            procedure_answer = (
-                cls._build_document_procedure(
-                    question=question,
-                    content=content,
-                )
+            procedure_answer = cls._build_document_procedure(
+                question=question,
+                content=content,
             )
 
             if procedure_answer:
@@ -954,31 +807,19 @@ class NarsaGenerationService:
             question=question,
             content=content,
         )
-        units = cls._extract_content_units(
-            relevant_content
-        )
+        units = cls._extract_content_units(relevant_content)
 
         if not units:
             return ""
 
-        asks_for_procedure = cls._asks_for_procedure(
-            question
-        )
+        asks_for_procedure = cls._asks_for_procedure(question)
 
-        question_terms = cls._meaningful_terms(
-            question
-        )
+        question_terms = cls._meaningful_terms(question)
         scored_units: list[tuple[int, int, str]] = []
 
         for index, unit in enumerate(units):
-            overlap = len(
-                question_terms.intersection(
-                    cls._meaningful_terms(unit)
-                )
-            )
-            scored_units.append(
-                (overlap, index, unit)
-            )
+            overlap = len(question_terms.intersection(cls._meaningful_terms(unit)))
+            scored_units.append((overlap, index, unit))
 
         best_overlap, anchor_index, _ = max(
             scored_units,
@@ -999,23 +840,17 @@ class NarsaGenerationService:
         )
 
         if is_numbered_procedure:
-            selected_units = units[
-                :DEFAULT_EXTRACTIVE_MAX_POINTS
-            ]
+            selected_units = units[:DEFAULT_EXTRACTIVE_MAX_POINTS]
         else:
             selected_units = []
 
             for unit in units[
-                anchor_index:
-                anchor_index + DEFAULT_EXTRACTIVE_MAX_POINTS
+                anchor_index : anchor_index + DEFAULT_EXTRACTIVE_MAX_POINTS
             ]:
-                normalized_unit = cls._normalize_text(
-                    unit
-                )
+                normalized_unit = cls._normalize_text(unit)
 
                 if any(
-                    normalized_unit
-                    == cls._normalize_text(existing)
+                    normalized_unit == cls._normalize_text(existing)
                     for existing in selected_units
                 ):
                     continue
@@ -1043,16 +878,10 @@ class NarsaGenerationService:
             )
 
         else:
-            answer = "\n".join(
-                f"- {unit}"
-                for unit in selected_units
-            )
+            answer = "\n".join(f"- {unit}" for unit in selected_units)
 
         if verified_urls:
-            answer += (
-                "\n\nLien indiqué dans le document : "
-                f"{verified_urls[0]}"
-            )
+            answer += "\n\nLien indiqué dans le document : " f"{verified_urls[0]}"
 
         return answer
 
@@ -1083,25 +912,19 @@ class NarsaGenerationService:
                     break
 
         steps: list[str] = []
-        has_documents_section = (
-            "documents necessaires" in normalized_content
-        )
+        has_documents_section = "documents necessaires" in normalized_content
 
         if has_documents_section:
             preparation = "Préparez les documents nécessaires"
             loss_or_theft_context = any(
-                marker in normalized_question
-                for marker in ("perdu", "perte", "vol")
+                marker in normalized_question for marker in ("perdu", "perte", "vol")
             )
 
             if (
                 loss_or_theft_context
-                and "declaration de perte ou de vol"
-                in normalized_content
+                and "declaration de perte ou de vol" in normalized_content
             ):
-                preparation += (
-                    " et la déclaration de perte ou de vol"
-                )
+                preparation += " et la déclaration de perte ou de vol"
 
             steps.append(preparation + ".")
 
@@ -1122,10 +945,7 @@ class NarsaGenerationService:
                 for unit in cls._extract_content_units(body):
                     normalized_unit = cls._normalize_text(unit)
 
-                    if (
-                        "depose" in normalized_unit
-                        or "depot" in normalized_unit
-                    ):
+                    if "depose" in normalized_unit or "depot" in normalized_unit:
                         deposit_step = unit
                         break
 
@@ -1164,9 +984,7 @@ class NarsaGenerationService:
                     numbered_steps.append(extracted[0])
 
             if numbered_steps:
-                process_candidates.append(
-                    (len(numbered_steps), numbered_steps)
-                )
+                process_candidates.append((len(numbered_steps), numbered_steps))
 
         process_steps = (
             max(process_candidates, key=lambda item: item[0])[1]
@@ -1180,25 +998,17 @@ class NarsaGenerationService:
             if (
                 deposit_step
                 and "reception" in normalized_step
-                and any(
-                    marker in normalized_step
-                    for marker in ("demande", "dossier")
-                )
+                and any(marker in normalized_step for marker in ("demande", "dossier"))
             ):
                 continue
 
             if not any(
-                cls._normalize_text(existing)
-                == normalized_step
-                for existing in steps
+                cls._normalize_text(existing) == normalized_step for existing in steps
             ):
                 steps.append(process_step)
 
         if len(steps) > DEFAULT_EXTRACTIVE_MAX_POINTS:
-            steps = (
-                steps[:DEFAULT_EXTRACTIVE_MAX_POINTS - 1]
-                + [steps[-1]]
-            )
+            steps = steps[: DEFAULT_EXTRACTIVE_MAX_POINTS - 1] + [steps[-1]]
 
         if len(steps) < 3:
             return ""
@@ -1209,10 +1019,7 @@ class NarsaGenerationService:
             answer_parts.append(intro)
 
         answer_parts.append(
-            "\n".join(
-                f"{index}. {step}"
-                for index, step in enumerate(steps, start=1)
-            )
+            "\n".join(f"{index}. {step}" for index, step in enumerate(steps, start=1))
         )
 
         verified_urls = cls._extract_urls(content)
@@ -1232,19 +1039,15 @@ class NarsaGenerationService:
     def _split_markdown_sections(
         content: str,
     ) -> list[tuple[str, str]]:
-        heading_pattern = re.compile(
-            r"(?m)^#{2,6}\s+(.+?)\s*$"
-        )
+        heading_pattern = re.compile(r"(?m)^#{2,6}\s+(.+?)\s*$")
         matches = list(heading_pattern.finditer(content))
         sections: list[tuple[str, str]] = []
 
         for index, match in enumerate(matches):
             section_end = (
-                matches[index + 1].start()
-                if index + 1 < len(matches)
-                else len(content)
+                matches[index + 1].start() if index + 1 < len(matches) else len(content)
             )
-            body = content[match.end():section_end].strip()
+            body = content[match.end() : section_end].strip()
 
             if body:
                 sections.append((match.group(1).strip(), body))
@@ -1257,71 +1060,44 @@ class NarsaGenerationService:
         question: str,
         content: str,
     ) -> str:
-        heading_pattern = re.compile(
-            r"(?m)^#{2,6}\s+(.+?)\s*$"
-        )
-        matches = list(
-            heading_pattern.finditer(content)
-        )
+        heading_pattern = re.compile(r"(?m)^#{2,6}\s+(.+?)\s*$")
+        matches = list(heading_pattern.finditer(content))
 
         if not matches:
             return content
 
-        question_terms = cls._meaningful_terms(
-            question
-        )
-        normalized_question = cls._normalize_text(
-            question
-        )
-        asks_for_procedure = cls._asks_for_procedure(
-            normalized_question
-        )
+        question_terms = cls._meaningful_terms(question)
+        normalized_question = cls._normalize_text(question)
+        asks_for_procedure = cls._asks_for_procedure(normalized_question)
         sections: list[tuple[int, str]] = []
 
         for index, match in enumerate(matches):
             section_end = (
-                matches[index + 1].start()
-                if index + 1 < len(matches)
-                else len(content)
+                matches[index + 1].start() if index + 1 < len(matches) else len(content)
             )
             heading = match.group(1).strip()
-            body = content[
-                match.end():section_end
-            ].strip()
+            body = content[match.end() : section_end].strip()
 
             if not body:
                 continue
 
-            section_terms = cls._meaningful_terms(
-                f"{heading} {body[:500]}"
-            )
-            score = len(
-                question_terms.intersection(
-                    section_terms
-                )
-            )
-            normalized_heading = cls._normalize_text(
-                heading
-            )
+            section_terms = cls._meaningful_terms(f"{heading} {body[:500]}")
+            score = len(question_terms.intersection(section_terms))
+            normalized_heading = cls._normalize_text(heading)
 
-            if (
-                asks_for_procedure
-                and any(
-                    marker in normalized_heading
-                    for marker in (
-                        "demarche",
-                        "etapes",
-                        "processus",
-                        "traitement",
-                        "lieu de depot",
-                    )
+            if asks_for_procedure and any(
+                marker in normalized_heading
+                for marker in (
+                    "demarche",
+                    "etapes",
+                    "processus",
+                    "traitement",
+                    "lieu de depot",
                 )
             ):
                 score += 3
 
-            sections.append(
-                (score, body)
-            )
+            sections.append((score, body))
 
         if not sections:
             return content
@@ -1399,9 +1175,7 @@ class NarsaGenerationService:
             if not (20 <= len(unit) <= 360):
                 continue
 
-            normalized = cls._normalize_text(
-                unit
-            )
+            normalized = cls._normalize_text(unit)
 
             if normalized.startswith(ignored_prefixes):
                 continue
@@ -1412,10 +1186,7 @@ class NarsaGenerationService:
             if not unit.endswith((".", "!", "?")):
                 unit += "."
 
-            unit = (
-                unit[0].upper()
-                + unit[1:]
-            )
+            unit = unit[0].upper() + unit[1:]
 
             units.append(unit)
 
@@ -1443,14 +1214,30 @@ class NarsaGenerationService:
         text: str,
     ) -> set[str]:
         stop_words = {
-            "avec", "comment", "dans", "des", "doit", "dois",
-            "elle", "elles", "est", "faut", "les", "pour",
-            "que", "quel", "quelle", "quels", "quelles",
-            "sont", "sur", "une", "vous", "votre",
+            "avec",
+            "comment",
+            "dans",
+            "des",
+            "doit",
+            "dois",
+            "elle",
+            "elles",
+            "est",
+            "faut",
+            "les",
+            "pour",
+            "que",
+            "quel",
+            "quelle",
+            "quels",
+            "quelles",
+            "sont",
+            "sur",
+            "une",
+            "vous",
+            "votre",
         }
-        normalized = cls._normalize_text(
-            text
-        )
+        normalized = cls._normalize_text(text)
         return {
             word
             for word in re.findall(
@@ -1480,9 +1267,7 @@ class NarsaGenerationService:
             and "documents de référence" not in line.lower()
         ]
 
-        sanitized = "\n".join(
-            visible_lines
-        ).strip()
+        sanitized = "\n".join(visible_lines).strip()
 
         sanitized = re.sub(
             r"(?is)^\s*(?:"
@@ -1495,9 +1280,7 @@ class NarsaGenerationService:
             count=1,
         )
 
-        sanitized = NarsaGenerationService._strip_internal_tokens(
-            sanitized
-        )
+        sanitized = NarsaGenerationService._strip_internal_tokens(sanitized)
 
         return re.sub(
             r"\n{3,}",
@@ -1569,15 +1352,10 @@ class NarsaGenerationService:
         if not answer or len(answer.strip()) < 20:
             return False
 
-        if (
-            finish_reason
-            and "MAX_TOKENS" in finish_reason.upper()
-        ):
+        if finish_reason and "MAX_TOKENS" in finish_reason.upper():
             return False
 
-        normalized = cls._normalize_text(
-            answer.strip()
-        )
+        normalized = cls._normalize_text(answer.strip())
         incomplete_endings = (
             "voici",
             "voici la",
@@ -1596,10 +1374,33 @@ class NarsaGenerationService:
             return False
 
         trailing_words = {
-            "a", "au", "aux", "avec", "car", "ce", "ces",
-            "cette", "dans", "de", "des", "du", "en", "et",
-            "la", "le", "les", "mais", "ou", "par", "pour",
-            "sans", "sur", "un", "une", "votre", "vos",
+            "a",
+            "au",
+            "aux",
+            "avec",
+            "car",
+            "ce",
+            "ces",
+            "cette",
+            "dans",
+            "de",
+            "des",
+            "du",
+            "en",
+            "et",
+            "la",
+            "le",
+            "les",
+            "mais",
+            "ou",
+            "par",
+            "pour",
+            "sans",
+            "sur",
+            "un",
+            "une",
+            "votre",
+            "vos",
         }
         words = re.findall(
             r"[a-zà-ÿ]+",
@@ -1642,17 +1443,10 @@ class NarsaGenerationService:
                 answer.rstrip().splitlines()[-1],
             )
 
-            if (
-                last_is_list_item
-                and finish_reason
-                and "STOP" in finish_reason.upper()
-            ):
+            if last_is_list_item and finish_reason and "STOP" in finish_reason.upper():
                 return True
 
-            return (
-                "http://" in last_line
-                or "https://" in last_line
-            )
+            return "http://" in last_line or "https://" in last_line
 
         return True
 
@@ -1669,21 +1463,11 @@ class NarsaGenerationService:
             contexts,
             start=1,
         ):
-            content = (
-                context.get("content")
-                or ""
-            ).strip()
+            content = (context.get("content") or "").strip()
 
-            formatted_contexts.append(
-                (
-                    f"[EXTRAIT {index}]\n"
-                    f"{content}"
-                )
-            )
+            formatted_contexts.append((f"[EXTRAIT {index}]\n" f"{content}"))
 
-        return "\n\n".join(
-            formatted_contexts
-        )
+        return "\n\n".join(formatted_contexts)
 
     @staticmethod
     def _build_extractive_fallback(
@@ -1696,9 +1480,7 @@ class NarsaGenerationService:
         extracted_sections: list[str] = []
 
         for context in contexts:
-            content = NarsaGenerationService._content_for_extraction(
-                context
-            )
+            content = NarsaGenerationService._content_for_extraction(context)
 
             if not content:
                 continue
@@ -1707,8 +1489,7 @@ class NarsaGenerationService:
 
             if question:
                 concise_content = (
-                    NarsaGenerationService
-                    ._build_concise_extractive_answer(
+                    NarsaGenerationService._build_concise_extractive_answer(
                         question=question,
                         content=content,
                     )
@@ -1716,28 +1497,23 @@ class NarsaGenerationService:
 
                 if (
                     not concise_content
-                    and NarsaGenerationService
-                    ._asks_for_procedure(question)
+                    and NarsaGenerationService._asks_for_procedure(question)
                     and len(contexts) == 1
                 ):
                     continue
 
             candidate = concise_content or content
 
-            if (
-                NarsaGenerationService
-                ._is_complete_answer(
-                    candidate,
-                    finish_reason=None,
-                )
+            if NarsaGenerationService._is_complete_answer(
+                candidate,
+                finish_reason=None,
             ):
                 extracted_sections.append(candidate)
 
                 if (
                     concise_content
                     and question
-                    and NarsaGenerationService
-                    ._asks_for_procedure(question)
+                    and NarsaGenerationService._asks_for_procedure(question)
                 ):
                     break
 
@@ -1747,22 +1523,12 @@ class NarsaGenerationService:
             # pertinents existent, on cite le meilleur d'entre
             # eux, raccourci à une longueur lisible.
             for context in contexts:
-                content = (
-                    NarsaGenerationService
-                    ._content_for_extraction(context)
-                )
+                content = NarsaGenerationService._content_for_extraction(context)
 
-                readable = (
-                    NarsaGenerationService
-                    ._clean_document_excerpt(content)
-                )
+                readable = NarsaGenerationService._clean_document_excerpt(content)
 
                 if readable:
-                    return (
-                        NarsaGenerationService._shorten(
-                            readable
-                        )
-                    )
+                    return NarsaGenerationService._shorten(readable)
 
             return (
                 "Je ne dispose pas d’un extrait documentaire "
@@ -1806,18 +1572,13 @@ class NarsaGenerationService:
             stripped = line.strip()
 
             if stripped.startswith("#"):
-                level = len(stripped) - len(
-                    stripped.lstrip("#")
-                )
+                level = len(stripped) - len(stripped.lstrip("#"))
                 title = stripped.lstrip("#").strip()
                 normalized_title = title.lower()
 
-                in_metadata_section = (
-                    normalized_title.startswith("metadonnees")
-                    or normalized_title.startswith(
-                        "métadonnées"
-                    )
-                )
+                in_metadata_section = normalized_title.startswith(
+                    "metadonnees"
+                ) or normalized_title.startswith("métadonnées")
                 in_metadata_list = False
 
                 # Le titre du document est redondant ; les
@@ -1827,11 +1588,7 @@ class NarsaGenerationService:
                     continue
 
                 kept.append("")
-                kept.append(
-                    title
-                    if title.endswith((":", "?", "."))
-                    else f"{title} :"
-                )
+                kept.append(title if title.endswith((":", "?", ".")) else f"{title} :")
                 continue
 
             if in_metadata_section:
@@ -1940,9 +1697,7 @@ def get_generation_service() -> NarsaGenerationService:
     global _generation_service
 
     if _generation_service is None:
-        _generation_service = (
-            NarsaGenerationService()
-        )
+        _generation_service = NarsaGenerationService()
 
     return _generation_service
 
@@ -2012,70 +1767,35 @@ def generate_answer(
 
 if __name__ == "__main__":
     test_questions = [
-        (
-            "Comment payer une amende "
-            "pour excès de vitesse ?"
-        ),
-        (
-            "Comment prendre rendez-vous "
-            "pour une visite technique ?"
-        ),
+        ("Comment payer une amende " "pour excès de vitesse ?"),
+        ("Comment prendre rendez-vous " "pour une visite technique ?"),
         "day3 lia permis chno ndir",
     ]
 
-    generation_service = (
-        NarsaGenerationService()
-    )
+    generation_service = NarsaGenerationService()
 
     for test_question in test_questions:
         print("\n" + "=" * 90)
-        print(
-            f"QUESTION : {test_question}"
-        )
+        print(f"QUESTION : {test_question}")
 
         result = generation_service.answer(
             question=test_question,
             top_k=4,
         )
 
-        print(
-            f"STATUT : {result['status']}"
-        )
-        print(
-            f"DOMAINE : {result['domain']}"
-        )
-        print(
-            f"INTENTION : {result['intent']}"
-        )
-        print(
-            f"CONFIANCE : {result['confidence']}"
-        )
-        print(
-            "GÉNÉRÉ PAR LE MODÈLE : "
-            f"{result['generated']}"
-        )
-        print(
-            "TENTATIVES DE GÉNÉRATION : "
-            f"{result.get('generation_attempts', 0)}"
-        )
+        print(f"STATUT : {result['status']}")
+        print(f"DOMAINE : {result['domain']}")
+        print(f"INTENTION : {result['intent']}")
+        print(f"CONFIANCE : {result['confidence']}")
+        print("GÉNÉRÉ PAR LE MODÈLE : " f"{result['generated']}")
+        print("TENTATIVES DE GÉNÉRATION : " f"{result.get('generation_attempts', 0)}")
 
         if result.get("finish_reason"):
-            print(
-                "RAISON DE FIN : "
-                f"{result['finish_reason']}"
-            )
+            print("RAISON DE FIN : " f"{result['finish_reason']}")
 
         print("\nRÉPONSE :")
-        print(
-            result["answer"]
-        )
+        print(result["answer"])
 
-        if result.get(
-            "generation_error"
-        ):
-            print(
-                "\nERREUR DE GÉNÉRATION :"
-            )
-            print(
-                result["generation_error"]
-            )
+        if result.get("generation_error"):
+            print("\nERREUR DE GÉNÉRATION :")
+            print(result["generation_error"])

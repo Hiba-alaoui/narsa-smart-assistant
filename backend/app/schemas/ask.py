@@ -42,8 +42,7 @@ class AskRequest(BaseModel):
         default=None,
         max_length=64,
         description=(
-            "Identifiant de session du navigateur, "
-            "utilisé pour les statistiques."
+            "Identifiant de session du navigateur, " "utilisé pour les statistiques."
         ),
     )
 
@@ -99,22 +98,11 @@ class AskResponse(BaseModel):
     generated: bool
     model: str | None = None
     finish_reason: str | None = None
-    sources: list[AskSource] = Field(
-        default_factory=list
-    )
-    forms: list[AskForm] = Field(
-        default_factory=list
-    )
-    service_links: list[AskServiceLink] = Field(
-        default_factory=list
-    )
+    sources: list[AskSource] = Field(default_factory=list)
+    forms: list[AskForm] = Field(default_factory=list)
+    service_links: list[AskServiceLink] = Field(default_factory=list)
     related_questions: list[str] = Field(
         default_factory=list,
-        description=(
-            "Questions proches réellement traitées "
-            "par l'assistant."
-        ),
+        description=("Questions proches réellement traitées " "par l'assistant."),
     )
-    metadata: dict[str, Any] = Field(
-        default_factory=dict
-    )
+    metadata: dict[str, Any] = Field(default_factory=dict)

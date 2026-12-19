@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 from backend.app.journeys.catalogue import JOURNEYS, get_journey
 from backend.app.routes.forms import ALLOWED_FORMS
 
-
 REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 # Score minimal pour retenir un parcours à partir du texte libre.
@@ -23,14 +22,11 @@ def normalize(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower())
 
     without_accents = "".join(
-        character
-        for character in decomposed
-        if unicodedata.category(character) != "Mn"
+        character for character in decomposed if unicodedata.category(character) != "Mn"
     )
 
     cleaned = "".join(
-        character if character.isalnum() else " "
-        for character in without_accents
+        character if character.isalnum() else " " for character in without_accents
     )
 
     return " ".join(cleaned.split())
@@ -62,9 +58,7 @@ def detect_journey(
             scores[key] = score
 
     intent = (classification or {}).get("intent")
-    confidence = float(
-        (classification or {}).get("confidence", 0.0)
-    )
+    confidence = float((classification or {}).get("confidence", 0.0))
 
     if intent and confidence >= 0.60:
         for key, journey in JOURNEYS.items():
@@ -89,15 +83,10 @@ def detect_journey(
     ]
 
     if matched_markers:
-        reason_parts.append(
-            "expressions reconnues : "
-            + ", ".join(matched_markers[:3])
-        )
+        reason_parts.append("expressions reconnues : " + ", ".join(matched_markers[:3]))
 
     if intent and intent in JOURNEYS[best_key]["intents"]:
-        reason_parts.append(
-            f"intention détectée : {intent}"
-        )
+        reason_parts.append(f"intention détectée : {intent}")
 
     return (
         best_key,
@@ -110,24 +99,17 @@ def generate_reference(session: Session) -> str:
     from backend.app.database.models import Journey
 
     for _ in range(20):
-        suffix = "".join(
-            secrets.choice(REFERENCE_ALPHABET)
-            for _ in range(6)
-        )
+        suffix = "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(6))
         reference = f"PARC-{datetime.now(timezone.utc).year}-{suffix}"
 
         exists = session.scalar(
-            select(Journey.id).where(
-                Journey.reference == reference
-            )
+            select(Journey.id).where(Journey.reference == reference)
         )
 
         if not exists:
             return reference
 
-    raise RuntimeError(
-        "Impossible de générer une référence de parcours."
-    )
+    raise RuntimeError("Impossible de générer une référence de parcours.")
 
 
 def create_journey(
@@ -160,9 +142,7 @@ def get_by_reference(
     from backend.app.database.models import Journey
 
     return session.scalar(
-        select(Journey).where(
-            Journey.reference == reference.strip().upper()
-        )
+        select(Journey).where(Journey.reference == reference.strip().upper())
     )
 
 
@@ -224,10 +204,7 @@ def serialize_journey(journey: Any) -> dict[str, Any]:
     for index, step in enumerate(definition["steps"]):
         forms = [
             entry
-            for entry in (
-                _form_entry(filename)
-                for filename in step.get("forms", [])
-            )
+            for entry in (_form_entry(filename) for filename in step.get("forms", []))
             if entry
         ]
 
@@ -246,9 +223,7 @@ def serialize_journey(journey: Any) -> dict[str, Any]:
         )
 
     total = len(steps)
-    done_count = len(
-        [step for step in steps if step["done"]]
-    )
+    done_count = len([step for step in steps if step["done"]])
     next_step = next(
         (step for step in steps if not step["done"]),
         None,
@@ -266,11 +241,7 @@ def serialize_journey(journey: Any) -> dict[str, Any]:
         "steps": steps,
         "completed_count": done_count,
         "total_steps": total,
-        "progress": (
-            round(done_count / total * 100)
-            if total
-            else 0
-        ),
+        "progress": (round(done_count / total * 100) if total else 0),
         "next_step": next_step,
         "created_at": journey.created_at,
         "updated_at": journey.updated_at,

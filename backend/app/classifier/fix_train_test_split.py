@@ -3,7 +3,6 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 TRAIN_PATH = PROJECT_ROOT / "backend" / "data" / "train.csv"
@@ -66,20 +65,10 @@ def main() -> None:
     print("Intentions test :", new_test["intent"].nunique())
 
     print("\nIntentions uniquement dans train :")
-    print(
-        sorted(
-            set(new_train["intent"])
-            - set(new_test["intent"])
-        )
-    )
+    print(sorted(set(new_train["intent"]) - set(new_test["intent"])))
 
     print("\nIntentions uniquement dans test :")
-    print(
-        sorted(
-            set(new_test["intent"])
-            - set(new_train["intent"])
-        )
-    )
+    print(sorted(set(new_test["intent"]) - set(new_train["intent"])))
 
 
 if __name__ == "__main__":

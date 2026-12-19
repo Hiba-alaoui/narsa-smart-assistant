@@ -25,9 +25,7 @@ class FailingClient:
     ) -> None:
         self.calls += 1
         self.requests.append(kwargs)
-        raise Groq503Error(
-            "Service Unavailable"
-        )
+        raise Groq503Error("Service Unavailable")
 
 
 class FakeRAGService:
@@ -84,9 +82,7 @@ def test_503_retries_once_then_uses_chunks(
         sleeps.append,
     )
 
-    service = object.__new__(
-        NarsaGenerationService
-    )
+    service = object.__new__(NarsaGenerationService)
     service.api_key = "test-only"
     service.model_name = "modele-test"
     service.max_contexts = 2
@@ -96,18 +92,14 @@ def test_503_retries_once_then_uses_chunks(
     service.rag_service = FakeRAGService()
     service.client = FailingClient()
 
-    result = service.answer(
-        "Comment remplacer mon permis perdu ?"
-    )
+    result = service.answer("Comment remplacer mon permis perdu ?")
 
     assert service.client.calls == 2
     assert sleeps == [1.0]
     assert result["generation_attempts"] == 2
     assert result["generated"] is False
     assert result["used_contexts_count"] == 2
-    assert result["sources"][0]["filename"] == (
-        "source-1.pdf"
-    )
+    assert result["sources"][0]["filename"] == ("source-1.pdf")
     assert "Extrait documentaire 1." in result["answer"]
     assert "Extrait documentaire 2." in result["answer"]
     assert "Extrait documentaire 3." not in result["answer"]
@@ -115,9 +107,7 @@ def test_503_retries_once_then_uses_chunks(
 
     request = service.client.requests[0]
 
-    assert request["max_tokens"] == (
-        generation_service.MAX_ANSWER_TOKENS
-    )
+    assert request["max_tokens"] == (generation_service.MAX_ANSWER_TOKENS)
     assert request["messages"][0]["role"] == "user"
     assert result["classification_time_ms"] == 10.0
     assert result["retrieval_time_ms"] == 20.0
@@ -130,9 +120,7 @@ class UnexpectedClient:
     def chat(
         **kwargs: Any,
     ) -> None:
-        raise AssertionError(
-            "Le modèle ne doit pas être appelé."
-        )
+        raise AssertionError("Le modèle ne doit pas être appelé.")
 
 
 class DirectRAGService:
@@ -152,8 +140,7 @@ class DirectRAGService:
             "title": "Contrôle technique mutation",
             "filename": "controle_technique_mutation_narsa.md",
             "relative_path": (
-                "visite_technique/"
-                "controle_technique_mutation_narsa.md"
+                "visite_technique/" "controle_technique_mutation_narsa.md"
             ),
             "domain": "visite_technique",
             "similarity_score": 0.96,
@@ -173,13 +160,15 @@ class DirectRAGService:
             "message": "Contexte trouvé.",
             "classification": {},
             "contexts": [context],
-            "sources": [{
-                "title": context["title"],
-                "filename": context["filename"],
-                "relative_path": context["relative_path"],
-                "domain": context["domain"],
-                "best_similarity_score": 0.96,
-            }],
+            "sources": [
+                {
+                    "title": context["title"],
+                    "filename": context["filename"],
+                    "relative_path": context["relative_path"],
+                    "domain": context["domain"],
+                    "best_similarity_score": 0.96,
+                }
+            ],
             "classification_time_ms": 5.0,
             "retrieval_time_ms": 8.0,
         }
@@ -198,8 +187,7 @@ def test_direct_documentary_answer_avoids_generation() -> None:
     service.client = UnexpectedClient()
 
     result = service.answer(
-        "Quels documents de visite technique faut-il "
-        "pour une mutation ?"
+        "Quels documents de visite technique faut-il " "pour une mutation ?"
     )
 
     assert result["extractive"] is True
@@ -250,9 +238,7 @@ def test_complex_answer_uses_generation_and_hides_sources() -> None:
     service.rag_service = FakeRAGService()
     service.client = SuccessfulClient()
 
-    result = service.answer(
-        "Comment remplacer mon permis perdu ?"
-    )
+    result = service.answer("Comment remplacer mon permis perdu ?")
 
     assert service.client.calls == 1
     assert result["generated"] is True
@@ -337,9 +323,7 @@ class PermitProcedureRAGService:
                     "filename": context["filename"],
                     "relative_path": context["relative_path"],
                     "domain": "permis",
-                    "best_similarity_score": context[
-                        "similarity_score"
-                    ],
+                    "best_similarity_score": context["similarity_score"],
                 }
                 for context in contexts
             ],
@@ -368,9 +352,7 @@ def test_a_max_tokens_retries_then_uses_complete_fallback(
     service.rag_service = PermitProcedureRAGService()
     service.client = MaxTokensClient()
 
-    result = service.answer(
-        "J’ai perdu mon permis de conduire, que dois-je faire ?"
-    )
+    result = service.answer("J’ai perdu mon permis de conduire, que dois-je faire ?")
 
     assert service.client.calls == 2
     assert sleeps == [1.0]
@@ -409,10 +391,7 @@ class AppointmentRAGService:
             "content": content,
             "title": "Rendez-vous visite technique",
             "filename": "rendez_vous_controle_technique.md",
-            "relative_path": (
-                "visite_technique/"
-                "rendez_vous_controle_technique.md"
-            ),
+            "relative_path": ("visite_technique/" "rendez_vous_controle_technique.md"),
             "domain": "visite_technique",
             "similarity_score": 0.96,
             "intent_match": True,
@@ -431,13 +410,15 @@ class AppointmentRAGService:
             "message": "Contexte trouvé.",
             "classification": {},
             "contexts": [context],
-            "sources": [{
-                "title": context["title"],
-                "filename": context["filename"],
-                "relative_path": context["relative_path"],
-                "domain": context["domain"],
-                "best_similarity_score": 0.96,
-            }],
+            "sources": [
+                {
+                    "title": context["title"],
+                    "filename": context["filename"],
+                    "relative_path": context["relative_path"],
+                    "domain": context["domain"],
+                    "best_similarity_score": 0.96,
+                }
+            ],
             "classification_time_ms": 2.0,
             "retrieval_time_ms": 3.0,
         }
@@ -455,28 +436,20 @@ def test_c_appointment_extracts_complete_steps_and_verified_link() -> None:
     service.rag_service = AppointmentRAGService()
     service.client = UnexpectedClient()
 
-    result = service.answer(
-        "Comment prendre rendez-vous pour une visite technique ?"
-    )
+    result = service.answer("Comment prendre rendez-vous pour une visite technique ?")
 
     assert result["extractive"] is True
     assert result["generation_attempts"] == 0
     assert "1. Accédez" in result["answer"]
     assert "6. Confirmez" in result["answer"]
-    assert (
-        "https://controletechnique.ma/Rendez-vous"
-        in result["answer"]
-    )
+    assert "https://controletechnique.ma/Rendez-vous" in result["answer"]
     assert "Choisissez un" not in result["answer"].splitlines()[-1]
 
 
 def test_appointment_chunks_from_one_document_are_merged() -> None:
     contexts = [
         {
-            "content": (
-                "## Informations demandées\n\n"
-                "- L’heure du rendez-vous."
-            ),
+            "content": ("## Informations demandées\n\n" "- L’heure du rendez-vous."),
             "filename": "rendez_vous_controle_technique.md",
             "relative_path": "visite_technique/rendez-vous.md",
             "similarity_score": 0.97,
@@ -503,9 +476,7 @@ def test_appointment_chunks_from_one_document_are_merged() -> None:
         limit=2,
     )
     answer = NarsaGenerationService._build_concise_extractive_answer(
-        question=(
-            "Comment prendre rendez-vous pour une visite technique ?"
-        ),
+        question=("Comment prendre rendez-vous pour une visite technique ?"),
         content=selected[0]["content"],
     )
 
@@ -537,13 +508,13 @@ def test_permit_fallback_starts_with_complete_citizen_procedure() -> None:
         "https://khadamatnarsa.ma/fr/suivi-des-dossiers"
     )
     answer = NarsaGenerationService._build_extractive_fallback(
-        contexts=[{
-            "content": "Extrait classé.",
-            "document_content": document_content,
-        }],
-        question=(
-            "J’ai perdu mon permis de conduire, que dois-je faire ?"
-        ),
+        contexts=[
+            {
+                "content": "Extrait classé.",
+                "document_content": document_content,
+            }
+        ],
+        question=("J’ai perdu mon permis de conduire, que dois-je faire ?"),
     )
 
     assert not answer.startswith(
@@ -580,9 +551,7 @@ Le délai est de 30 jours à compter de la notification.
 
 
 def test_document_excerpt_drops_internal_metadata() -> None:
-    cleaned = NarsaGenerationService._clean_document_excerpt(
-        DOCUMENT_WITH_METADATA
-    )
+    cleaned = NarsaGenerationService._clean_document_excerpt(DOCUMENT_WITH_METADATA)
 
     assert "Métadonnées" not in cleaned
     assert "Domaine :" not in cleaned
@@ -614,10 +583,7 @@ def test_shorten_cuts_on_a_sentence_boundary() -> None:
 
 
 def test_shorten_keeps_short_content_untouched() -> None:
-    assert (
-        NarsaGenerationService._shorten("Texte court.")
-        == "Texte court."
-    )
+    assert NarsaGenerationService._shorten("Texte court.") == "Texte court."
 
 
 def test_fallback_quotes_documents_instead_of_refusing() -> None:
@@ -628,11 +594,9 @@ def test_fallback_quotes_documents_instead_of_refusing() -> None:
         }
     ]
 
-    answer = (
-        NarsaGenerationService._build_extractive_fallback(
-            contexts=contexts,
-            question="Comment payer une contravention ?",
-        )
+    answer = NarsaGenerationService._build_extractive_fallback(
+        contexts=contexts,
+        question="Comment payer une contravention ?",
     )
 
     assert "30 jours" in answer
@@ -684,12 +648,8 @@ def test_list_ending_without_period_is_complete() -> None:
         "- la quittance de paiement des droits d’immatriculation"
     )
 
-    assert NarsaGenerationService._is_complete_answer(
-        answer, finish_reason="STOP"
-    )
-    assert not NarsaGenerationService._is_complete_answer(
-        answer, finish_reason=None
-    )
+    assert NarsaGenerationService._is_complete_answer(answer, finish_reason="STOP")
+    assert not NarsaGenerationService._is_complete_answer(answer, finish_reason=None)
 
 
 def test_max_tokens_answer_is_incomplete() -> None:

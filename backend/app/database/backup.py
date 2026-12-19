@@ -31,7 +31,6 @@ from pathlib import Path
 
 from backend.app.core.config import PROJECT_ROOT, settings
 
-
 DATABASE_ENTRY = "narsa.db"
 FOLDERS = {
     "documents": PROJECT_ROOT / "backend" / "data" / "documents",
@@ -50,7 +49,7 @@ def sqlite_path(database_url: str) -> Path:
             "utilisez pg_dump et pg_restore."
         )
 
-    return Path(database_url[len(prefix):])
+    return Path(database_url[len(prefix) :])
 
 
 def list_backups(backup_dir: Path) -> list[Path]:
@@ -67,17 +66,16 @@ def create_backup(
 ) -> Path:
     backup_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
-    archive = backup_dir / (
-        f"narsa-{stamp}" + (f"-{label}" if label else "") + ".zip"
-    )
+    archive = backup_dir / (f"narsa-{stamp}" + (f"-{label}" if label else "") + ".zip")
 
     with tempfile.TemporaryDirectory() as temporary:
         snapshot = Path(temporary) / DATABASE_ENTRY
 
         if database.exists():
-            with closing(sqlite3.connect(database)) as source, closing(
-                sqlite3.connect(snapshot)
-            ) as target:
+            with (
+                closing(sqlite3.connect(database)) as source,
+                closing(sqlite3.connect(snapshot)) as target,
+            ):
                 source.backup(target)
 
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:

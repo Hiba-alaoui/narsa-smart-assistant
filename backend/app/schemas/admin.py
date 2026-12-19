@@ -42,10 +42,7 @@ class DashboardResponse(BaseModel):
     complaints: dict[str, Any]
     feedback: dict[str, Any] = Field(
         default_factory=dict,
-        description=(
-            "Avis des citoyens sur les réponses de "
-            "l'assistant."
-        ),
+        description=("Avis des citoyens sur les réponses de " "l'assistant."),
     )
     sentiment: dict[str, int] = Field(default_factory=dict)
     sentiment_previous: dict[str, int] = Field(default_factory=dict)

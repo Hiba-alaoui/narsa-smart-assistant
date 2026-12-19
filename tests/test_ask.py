@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.routes import ask as ask_route
 
-
 client = TestClient(app)
 
 
@@ -16,9 +15,7 @@ def fail_if_pipeline_is_called(
     *args: Any,
     **kwargs: Any,
 ) -> None:
-    raise AssertionError(
-        "Le pipeline lourd ne doit pas être appelé."
-    )
+    raise AssertionError("Le pipeline lourd ne doit pas être appelé.")
 
 
 @pytest.mark.parametrize(
@@ -89,13 +86,15 @@ def test_normal_narsa_question_uses_default_top_k_three(
             "generated": True,
             "model": "modele-test",
             "finish_reason": "STOP",
-            "sources": [{
-                "title": "Permis perdu",
-                "filename": "permis_perte.md",
-                "relative_path": "permis/permis_perte.md",
-                "domain": "permis",
-                "best_similarity_score": 0.91,
-            }],
+            "sources": [
+                {
+                    "title": "Permis perdu",
+                    "filename": "permis_perte.md",
+                    "relative_path": "permis/permis_perte.md",
+                    "domain": "permis",
+                    "best_similarity_score": 0.91,
+                }
+            ],
             "retrieval_query": question,
             "used_contexts_count": 3,
             "generation_attempts": 1,
@@ -113,10 +112,7 @@ def test_normal_narsa_question_uses_default_top_k_three(
         fake_generate_answer,
     )
 
-    question = (
-        "Quels documents faut-il pour remplacer "
-        "un permis perdu ?"
-    )
+    question = "Quels documents faut-il pour remplacer " "un permis perdu ?"
 
     response = client.post(
         "/ask",
@@ -128,12 +124,8 @@ def test_normal_narsa_question_uses_default_top_k_three(
         "question": question,
         "top_k": 3,
     }
-    assert response.json()["answer"] == (
-        "Réponse documentaire NARSA."
-    )
-    assert response.json()["sources"][0]["filename"] == (
-        "permis_perte.md"
-    )
+    assert response.json()["answer"] == ("Réponse documentaire NARSA.")
+    assert response.json()["sources"][0]["filename"] == ("permis_perte.md")
     assert response.json()["metadata"]["classification_time_ms"] == 11.0
     assert response.json()["metadata"]["retrieval_time_ms"] == 22.0
     assert response.json()["metadata"]["generation_time_ms"] == 33.0
@@ -189,20 +181,12 @@ def test_explicit_form_requests_are_handled_locally(
     assert payload["status"] == "form_found"
     assert payload["intent"] == expected_intent
     assert payload["needs_clarification"] is False
-    assert (
-        "Je ne suis pas suffisamment sûr"
-        not in payload["answer"]
-    )
-    assert [
-        form["filename"]
-        for form in payload["forms"]
-    ] == expected_filenames
+    assert "Je ne suis pas suffisamment sûr" not in payload["answer"]
+    assert [form["filename"] for form in payload["forms"]] == expected_filenames
     assert payload["metadata"]["handled_locally"] is True
     assert payload["service_links"] == []
     assert payload["domain"] in {"infractions", "vehicule"}
-    assert "duplicata-de-mon-permis-de-conduire" not in (
-        payload["answer"]
-    )
+    assert "duplicata-de-mon-permis-de-conduire" not in (payload["answer"])
 
 
 def test_generic_carte_grise_form_requests_clarification(

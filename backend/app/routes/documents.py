@@ -9,7 +9,6 @@ from backend.app.rag.generation_service import (
     NarsaGenerationService,
 )
 
-
 router = APIRouter(
     prefix="/documents",
     tags=["Documents sources"],
@@ -44,9 +43,7 @@ def list_documents() -> dict[str, list[dict[str, str]]]:
             "domain": relative_path.split("/")[0],
             "filename": path.name,
         }
-        for relative_path, path in sorted(
-            _indexed_documents().items()
-        )
+        for relative_path, path in sorted(_indexed_documents().items())
     ]
 
     return {"documents": documents}
@@ -87,7 +84,5 @@ def read_document(
         "relative_path": normalized,
         "title": title,
         "domain": normalized.split("/")[0],
-        "content": (
-            NarsaGenerationService._clean_document_excerpt(raw)
-        ),
+        "content": (NarsaGenerationService._clean_document_excerpt(raw)),
     }

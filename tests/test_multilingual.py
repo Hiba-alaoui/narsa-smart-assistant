@@ -13,7 +13,6 @@ from backend.app.ai.language import (
 )
 from backend.app.routes.ask import detect_simple_message
 
-
 # ----------------------------- Détection ------------------------------
 
 
@@ -75,32 +74,23 @@ def test_french_query_is_unchanged() -> None:
 
 
 def test_arabic_is_translated_for_search() -> None:
-    translated = to_search_query(
-        "ما هي الوثائق المطلوبة لرخصة السياقة؟"
-    )
+    translated = to_search_query("ما هي الوثائق المطلوبة لرخصة السياقة؟")
 
     assert "permis de conduire" in translated
     assert "documents" in translated
     # Plus aucun caractère arabe ne subsiste pour la recherche.
-    assert not any(
-        "؀" <= character <= "ۿ"
-        for character in translated
-    )
+    assert not any("؀" <= character <= "ۿ" for character in translated)
 
 
 def test_darija_terms_are_translated() -> None:
-    translated = to_search_query(
-        "بغيت نعرف كيفاش نجدد رخصة السياقة"
-    )
+    translated = to_search_query("بغيت نعرف كيفاش نجدد رخصة السياقة")
 
     assert "permis de conduire" in translated
     assert "comment" in translated
 
 
 def test_arabizi_is_translated() -> None:
-    translated = to_search_query(
-        "bghit n3ref kifach njdad permis"
-    )
+    translated = to_search_query("bghit n3ref kifach njdad permis")
 
     assert "je veux" in translated
     assert "comment" in translated
@@ -108,9 +98,7 @@ def test_arabizi_is_translated() -> None:
 
 
 def test_carte_grise_arabizi_is_understood() -> None:
-    translated = to_search_query(
-        "chno ndir ila tal7at carte grise dyali"
-    )
+    translated = to_search_query("chno ndir ila tal7at carte grise dyali")
 
     assert "que dois-je faire" in translated
     assert "perdu" in translated
@@ -138,10 +126,7 @@ def test_arabic_greeting_answers_in_arabic() -> None:
 
     assert result is not None
     assert result[0] == "salutation"
-    assert any(
-        "؀" <= character <= "ۿ"
-        for character in result[1]
-    )
+    assert any("؀" <= character <= "ۿ" for character in result[1])
 
 
 def test_arabizi_greeting_answers_in_arabizi() -> None:

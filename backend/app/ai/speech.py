@@ -17,7 +17,6 @@ from typing import Any
 
 from backend.app.core.config import PROJECT_ROOT
 
-
 VOICES_DIR = PROJECT_ROOT / "backend" / "models" / "voices"
 
 # Voix les mieux comprises par Whisper lors des essais.

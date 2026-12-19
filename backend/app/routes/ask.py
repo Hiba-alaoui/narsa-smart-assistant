@@ -8,7 +8,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
+from backend.app.ai.language import (
+    detect_language,
+    to_search_query,
+)
+from backend.app.ai.privacy import is_privacy_question, privacy_answer
+from backend.app.ai.sentiment import analyze_sentiment, empathy_sentence
 from backend.app.ai.speech import SpeechUnavailable, synthesize
+from backend.app.ai.suggestions import related_questions
 from backend.app.ai.transcription import (
     ALLOWED_AUDIO_TYPES,
     MAX_AUDIO_BYTES,
@@ -16,13 +23,6 @@ from backend.app.ai.transcription import (
     base_mime_type,
     transcribe_audio,
 )
-from backend.app.ai.language import (
-    detect_language,
-    to_search_query,
-)
-from backend.app.ai.privacy import is_privacy_question, privacy_answer
-from backend.app.ai.sentiment import analyze_sentiment, empathy_sentence
-from backend.app.ai.suggestions import related_questions
 from backend.app.analytics.service import (
     log_conversation,
 )
@@ -42,7 +42,6 @@ from backend.app.schemas.ask import (
     SpeechRequest,
 )
 
-
 router = APIRouter(
     prefix="/ask",
     tags=["Assistant RAG"],
@@ -52,71 +51,33 @@ router = APIRouter(
 FORM_MAPPING: dict[str, list[dict[str, Any]]] = {
     "contestation_amende": [
         {
-            "title": (
-                "Formulaire de réclamation "
-                "sur avis de contravention"
-            ),
-            "filename": (
-                "formulaire_reclamation_contravention.pdf"
-            ),
-            "download_url": (
-                "/forms/"
-                "formulaire_reclamation_contravention.pdf"
-            ),
+            "title": ("Formulaire de réclamation " "sur avis de contravention"),
+            "filename": ("formulaire_reclamation_contravention.pdf"),
+            "download_url": ("/forms/" "formulaire_reclamation_contravention.pdf"),
         }
     ],
-
     "immatriculation_vehicule": [
         {
-            "title": (
-                "Dossier d’immatriculation - Formule I"
-            ),
-            "filename": (
-                "formulaire_immatriculation_formule_i.pdf"
-            ),
-            "download_url": (
-                "/forms/"
-                "formulaire_immatriculation_formule_i.pdf"
-            ),
+            "title": ("Dossier d’immatriculation - Formule I"),
+            "filename": ("formulaire_immatriculation_formule_i.pdf"),
+            "download_url": ("/forms/" "formulaire_immatriculation_formule_i.pdf"),
         },
         {
-            "title": (
-                "Dossier d’immatriculation - Formule II"
-            ),
-            "filename": (
-                "formulaire_immatriculation_formule_ii.pdf"
-            ),
-            "download_url": (
-                "/forms/"
-                "formulaire_immatriculation_formule_ii.pdf"
-            ),
+            "title": ("Dossier d’immatriculation - Formule II"),
+            "filename": ("formulaire_immatriculation_formule_ii.pdf"),
+            "download_url": ("/forms/" "formulaire_immatriculation_formule_ii.pdf"),
         },
     ],
-
     "mutation_vehicule": [
         {
-            "title": (
-                "Dossier carte grise - Formule BI"
-            ),
-            "filename": (
-                "formulaire_carte_grise_formule_bi.pdf"
-            ),
-            "download_url": (
-                "/forms/"
-                "formulaire_carte_grise_formule_bi.pdf"
-            ),
+            "title": ("Dossier carte grise - Formule BI"),
+            "filename": ("formulaire_carte_grise_formule_bi.pdf"),
+            "download_url": ("/forms/" "formulaire_carte_grise_formule_bi.pdf"),
         },
         {
-            "title": (
-                "Dossier carte grise - Formule BII"
-            ),
-            "filename": (
-                "formulaire_carte_grise_formule_bii.pdf"
-            ),
-            "download_url": (
-                "/forms/"
-                "formulaire_carte_grise_formule_bii.pdf"
-            ),
+            "title": ("Dossier carte grise - Formule BII"),
+            "filename": ("formulaire_carte_grise_formule_bii.pdf"),
+            "download_url": ("/forms/" "formulaire_carte_grise_formule_bii.pdf"),
         },
     ],
 }
@@ -135,7 +96,6 @@ FORM_ANSWERS: dict[str, str] = {
         "de l’avis de contravention.\n\n"
         "Vous pouvez télécharger le formulaire ci-dessous."
     ),
-
     "immatriculation_vehicule": (
         "Voici les dossiers d’immatriculation disponibles.\n\n"
         "Les documents proposés sont les Formules I et II. "
@@ -143,7 +103,6 @@ FORM_ANSWERS: dict[str, str] = {
         "auprès du centre d’immatriculation la formule applicable "
         "à votre situation."
     ),
-
     "mutation_vehicule": (
         "Voici les dossiers disponibles pour une opération "
         "de mutation ou de carte grise.\n\n"
@@ -155,8 +114,7 @@ FORM_ANSWERS: dict[str, str] = {
 PERMIT_DUPLICATE_SERVICE: dict[str, str] = {
     "label": "Accéder au service officiel de duplicata du permis",
     "url": (
-        "https://khadamatnarsa.ma/fr/services/"
-        "duplicata-de-mon-permis-de-conduire"
+        "https://khadamatnarsa.ma/fr/services/" "duplicata-de-mon-permis-de-conduire"
     ),
 }
 
@@ -271,24 +229,15 @@ def normalize_text(
     )
 
     without_accents = "".join(
-        character
-        for character in normalized
-        if unicodedata.category(character) != "Mn"
+        character for character in normalized if unicodedata.category(character) != "Mn"
     )
 
     without_punctuation = "".join(
-        character
-        if (
-            character.isalnum()
-            or character.isspace()
-        )
-        else " "
+        character if (character.isalnum() or character.isspace()) else " "
         for character in without_accents
     )
 
-    return " ".join(
-        without_punctuation.split()
-    )
+    return " ".join(without_punctuation.split())
 
 
 GREETING_MARKERS = (
@@ -378,13 +327,9 @@ CONVERSATION_ANSWERS: dict[str, dict[str, str]] = {
             "العفو. لا تتردد في طرح أي سؤال آخر حول خدمات "
             "الوكالة الوطنية للسلامة الطرقية."
         ),
-        "darija": (
-            "بلا جميل. إلا كان عندك شي سؤال آخر على خدمات "
-            "NARSA أنا هنا."
-        ),
+        "darija": ("بلا جميل. إلا كان عندك شي سؤال آخر على خدمات " "NARSA أنا هنا."),
         "arabizi": (
-            "Bla jmil. Ila kan 3andek chi sou2al akhor 3la "
-            "khadamat NARSA, ana hna."
+            "Bla jmil. Ila kan 3andek chi sou2al akhor 3la " "khadamat NARSA, ana hna."
         ),
     },
     "au_revoir": {
@@ -457,11 +402,8 @@ def detect_simple_message(
     for markers, intent in CONVERSATION_PATTERNS:
         if any(
             normalized == normalize_text(marker)
-            or normalized.startswith(
-                f"{normalize_text(marker)} "
-            )
-            or f" {normalize_text(marker)} "
-            in f" {normalized} "
+            or normalized.startswith(f"{normalize_text(marker)} ")
+            or f" {normalize_text(marker)} " in f" {normalized} "
             for marker in markers
         ):
             return (
@@ -541,28 +483,23 @@ def is_context_dependent_message(
     if len(normalized) > 120 or len(words) > 14:
         return False
 
-    if any(
-        marker in normalized
-        for marker in DEPENDENT_MESSAGE_MARKERS
-    ):
+    if any(marker in normalized for marker in DEPENDENT_MESSAGE_MARKERS):
         return True
 
     starts_as_followup = any(
-        normalized.startswith(starter)
-        for starter in FOLLOWUP_STARTERS
+        normalized.startswith(starter) for starter in FOLLOWUP_STARTERS
     )
 
-    mentions_followup_topic = any(
-        topic in normalized
-        for topic in FOLLOWUP_TOPICS
-    )
+    mentions_followup_topic = any(topic in normalized for topic in FOLLOWUP_TOPICS)
 
     # Une question courte sans sujet propre : « et après ? »
     if starts_as_followup and len(words) <= 8:
         return True
 
-    return starts_as_followup and mentions_followup_topic or (
-        mentions_followup_topic and len(words) <= 6
+    return (
+        starts_as_followup
+        and mentions_followup_topic
+        or (mentions_followup_topic and len(words) <= 6)
     )
 
 
@@ -572,29 +509,26 @@ def has_explicit_business_topic(
     """Indique si la question introduit une nouvelle démarche métier."""
     normalized = searchable_text(question)
 
-    return any(
-        marker in normalized
-        for marker in EXPLICIT_BUSINESS_TOPIC_MARKERS
-    )
+    return any(marker in normalized for marker in EXPLICIT_BUSINESS_TOPIC_MARKERS)
 
 
 def is_form_followup(
     question: str,
 ) -> bool:
     normalized = normalize_text(question)
-    return any(
-        marker in normalized
-        for marker in FORM_FOLLOWUP_MARKERS
-    )
+    return any(marker in normalized for marker in FORM_FOLLOWUP_MARKERS)
 
 
 def contextual_forms_for_intent(
     intent: str,
-) -> tuple[
-    list[dict[str, Any]],
-    list[dict[str, str]],
-    str,
-] | None:
+) -> (
+    tuple[
+        list[dict[str, Any]],
+        list[dict[str, str]],
+        str,
+    ]
+    | None
+):
     if intent in PERMIT_DUPLICATE_INTENTS:
         service_url = PERMIT_DUPLICATE_SERVICE["url"]
         return (
@@ -675,10 +609,9 @@ def detect_explicit_form_intent(
 
     # Le duplicata de permis n'a pas de PDF local : on oriente
     # vers le service officiel plutôt que d'inventer un document.
-    if any(
-        marker in text
-        for marker in PERMIT_LOSS_MARKERS
-    ) or ("permis" in text and "duplicata" in text):
+    if any(marker in text for marker in PERMIT_LOSS_MARKERS) or (
+        "permis" in text and "duplicata" in text
+    ):
         return PERMIT_FORM_INTENT
 
     if (
@@ -706,12 +639,8 @@ def detect_explicit_form_intent(
     ):
         return "immatriculation_vehicule"
 
-    if (
-        "carte grise" in text
-        and not any(
-            marker in text
-            for marker in SPECIFIC_CARTE_GRISE_MARKERS
-        )
+    if "carte grise" in text and not any(
+        marker in text for marker in SPECIFIC_CARTE_GRISE_MARKERS
     ):
         return GENERIC_CARTE_GRISE_INTENT
 
@@ -746,9 +675,7 @@ def build_carte_grise_form_clarification(
         service_links=[],
         metadata={
             "handled_locally": True,
-            "explicit_form_intent": (
-                GENERIC_CARTE_GRISE_INTENT
-            ),
+            "explicit_form_intent": (GENERIC_CARTE_GRISE_INTENT),
             "generation_attempts": 0,
             "used_contexts_count": 0,
             "classification_time_ms": 0.0,
@@ -788,12 +715,8 @@ def log_interaction(
                 confidence=response.confidence,
                 status=response.status,
                 generated=response.generated,
-                extractive=bool(
-                    response.metadata.get("extractive")
-                ),
-                needs_clarification=(
-                    response.needs_clarification
-                ),
+                extractive=bool(response.metadata.get("extractive")),
+                needs_clarification=(response.needs_clarification),
                 total_time_ms=float(
                     response.metadata.get(
                         "total_time_ms",
@@ -801,12 +724,8 @@ def log_interaction(
                     )
                 ),
                 session_id=request.session_id,
-                language=str(
-                    response.metadata.get("language", "fr")
-                ),
-                sentiment=(
-                    response.metadata.get("sentiment") or {}
-                ).get("label"),
+                language=str(response.metadata.get("language", "fr")),
+                sentiment=(response.metadata.get("sentiment") or {}).get("label"),
                 consent=request.consent,
             )
 
@@ -839,9 +758,7 @@ def ask_question(
         language = response.metadata.get("language") or detect_language(
             request.question
         )
-        response.answer = (
-            empathy_sentence(str(language)) + "\n\n" + response.answer
-        )
+        response.answer = empathy_sentence(str(language)) + "\n\n" + response.answer
 
     interaction_id = log_interaction(
         request=request,
@@ -921,9 +838,7 @@ def build_ask_response(
     request_started_at = perf_counter()
 
     try:
-        simple_message = detect_simple_message(
-            request.question
-        )
+        simple_message = detect_simple_message(request.question)
 
         if simple_message:
             intent, answer = simple_message
@@ -949,22 +864,14 @@ def build_ask_response(
                     "retrieval_time_ms": 0.0,
                     "generation_time_ms": 0.0,
                     "total_time_ms": round(
-                        (
-                            perf_counter()
-                            - request_started_at
-                        )
-                        * 1000,
+                        (perf_counter() - request_started_at) * 1000,
                         2,
                     ),
                 },
             )
 
-        explicit_form_intent = detect_explicit_form_intent(
-            request.question
-        )
-        has_new_business_topic = has_explicit_business_topic(
-            request.question
-        )
+        explicit_form_intent = detect_explicit_form_intent(request.question)
+        has_new_business_topic = has_explicit_business_topic(request.question)
 
         if explicit_form_intent == GENERIC_CARTE_GRISE_INTENT:
             return build_carte_grise_form_clarification(
@@ -1001,20 +908,14 @@ def build_ask_response(
                 service_links=[PERMIT_DUPLICATE_SERVICE],
                 metadata={
                     "handled_locally": True,
-                    "explicit_form_intent": (
-                        PERMIT_FORM_INTENT
-                    ),
+                    "explicit_form_intent": (PERMIT_FORM_INTENT),
                     "generation_attempts": 0,
                     "used_contexts_count": 0,
                     "classification_time_ms": 0.0,
                     "retrieval_time_ms": 0.0,
                     "generation_time_ms": 0.0,
                     "total_time_ms": round(
-                        (
-                            perf_counter()
-                            - request_started_at
-                        )
-                        * 1000,
+                        (perf_counter() - request_started_at) * 1000,
                         2,
                     ),
                 },
@@ -1023,13 +924,9 @@ def build_ask_response(
         if explicit_form_intent:
             return AskResponse(
                 question=request.question,
-                answer=FORM_ANSWERS[
-                    explicit_form_intent
-                ],
+                answer=FORM_ANSWERS[explicit_form_intent],
                 status="form_found",
-                domain=FORM_DOMAINS[
-                    explicit_form_intent
-                ],
+                domain=FORM_DOMAINS[explicit_form_intent],
                 intent=explicit_form_intent,
                 confidence=1.0,
                 needs_clarification=False,
@@ -1037,15 +934,11 @@ def build_ask_response(
                 model=None,
                 finish_reason=None,
                 sources=[],
-                forms=FORM_MAPPING[
-                    explicit_form_intent
-                ],
+                forms=FORM_MAPPING[explicit_form_intent],
                 service_links=[],
                 metadata={
                     "handled_locally": True,
-                    "explicit_form_intent": (
-                        explicit_form_intent
-                    ),
+                    "explicit_form_intent": (explicit_form_intent),
                     "original_classifier_intent": None,
                     "classification": {},
                     "retrieval_query": None,
@@ -1055,11 +948,7 @@ def build_ask_response(
                     "retrieval_time_ms": 0.0,
                     "generation_time_ms": 0.0,
                     "total_time_ms": round(
-                        (
-                            perf_counter()
-                            - request_started_at
-                        )
-                        * 1000,
+                        (perf_counter() - request_started_at) * 1000,
                         2,
                     ),
                 },
@@ -1069,9 +958,7 @@ def build_ask_response(
         depends_on_context = bool(
             previous_context
             and not has_new_business_topic
-            and is_context_dependent_message(
-                request.question
-            )
+            and is_context_dependent_message(request.question)
         )
 
         if (
@@ -1103,20 +990,14 @@ def build_ask_response(
                     metadata={
                         "handled_locally": True,
                         "context_used": True,
-                        "previous_question": (
-                            previous_context.previous_question
-                        ),
+                        "previous_question": (previous_context.previous_question),
                         "generation_attempts": 0,
                         "used_contexts_count": 0,
                         "classification_time_ms": 0.0,
                         "retrieval_time_ms": 0.0,
                         "generation_time_ms": 0.0,
                         "total_time_ms": round(
-                            (
-                                perf_counter()
-                                - request_started_at
-                            )
-                            * 1000,
+                            (perf_counter() - request_started_at) * 1000,
                             2,
                         ),
                     },
@@ -1142,11 +1023,7 @@ def build_ask_response(
 
         # L'agent se replie de lui-même sur le pipeline classique
         # si Groq est indisponible.
-        answer_fn = (
-            agent_answer
-            if settings.agentic_rag
-            else generate_answer
-        )
+        answer_fn = agent_answer if settings.agentic_rag else generate_answer
 
         result = answer_fn(
             question=effective_question,
@@ -1157,10 +1034,7 @@ def build_ask_response(
 
         classifier_intent = result["intent"]
 
-        selected_form_intent = (
-            explicit_form_intent
-            or classifier_intent
-        )
+        selected_form_intent = explicit_form_intent or classifier_intent
 
         available_forms = FORM_MAPPING.get(
             selected_form_intent,
@@ -1169,17 +1043,13 @@ def build_ask_response(
 
         answer = result["answer"]
         status = result["status"]
-        needs_clarification = result[
-            "needs_clarification"
-        ]
+        needs_clarification = result["needs_clarification"]
         generated = result["generated"]
 
         # Ne pas afficher de PDF lorsque la classification
         # reste incertaine, y compris sur une réponse obtenue
         # par rattrapage documentaire.
-        if needs_clarification or result.get(
-            "low_confidence_rescue"
-        ):
+        if needs_clarification or result.get("low_confidence_rescue"):
             available_forms = []
 
         response_data = {
@@ -1187,27 +1057,13 @@ def build_ask_response(
             "answer": answer,
             "status": status,
             "domain": result["domain"],
-            "intent": (
-                classifier_intent
-            ),
+            "intent": (classifier_intent),
             "confidence": result["confidence"],
-            "needs_clarification": (
-                needs_clarification
-            ),
+            "needs_clarification": (needs_clarification),
             "generated": generated,
-            "model": (
-                result.get("model")
-                if generated
-                else None
-            ),
-            "finish_reason": (
-                result.get("finish_reason")
-                if generated
-                else None
-            ),
-            "sources": (
-                result.get("sources", [])
-            ),
+            "model": (result.get("model") if generated else None),
+            "finish_reason": (result.get("finish_reason") if generated else None),
+            "sources": (result.get("sources", [])),
             "forms": available_forms,
             "service_links": [],
             "related_questions": related_questions(
@@ -1216,9 +1072,7 @@ def build_ask_response(
                 domain=result["domain"],
             ),
             "metadata": {
-                "retrieval_query": result.get(
-                    "retrieval_query"
-                ),
+                "retrieval_query": result.get("retrieval_query"),
                 "used_contexts_count": result.get(
                     "used_contexts_count",
                     0,
@@ -1227,12 +1081,8 @@ def build_ask_response(
                     "generation_attempts",
                     0,
                 ),
-                "explicit_form_intent": (
-                    None
-                ),
-                "original_classifier_intent": (
-                    classifier_intent
-                ),
+                "explicit_form_intent": (None),
+                "original_classifier_intent": (classifier_intent),
                 "classification": result.get(
                     "classification",
                     {},
@@ -1250,11 +1100,7 @@ def build_ask_response(
                     0.0,
                 ),
                 "total_time_ms": round(
-                    (
-                        perf_counter()
-                        - request_started_at
-                    )
-                    * 1000,
+                    (perf_counter() - request_started_at) * 1000,
                     2,
                 ),
                 "extractive": result.get(
@@ -1265,9 +1111,7 @@ def build_ask_response(
                 "language": language,
                 "context_used": depends_on_context,
                 "resolved_question": (
-                    effective_question
-                    if depends_on_context
-                    else None
+                    effective_question if depends_on_context else None
                 ),
             },
         }
@@ -1276,13 +1120,9 @@ def build_ask_response(
             response_data["metadata"]["agent"] = result["agent"]
 
         if result.get("generation_error"):
-            response_data["metadata"][
-                "generation_error"
-            ] = result["generation_error"]
+            response_data["metadata"]["generation_error"] = result["generation_error"]
 
-        return AskResponse(
-            **response_data
-        )
+        return AskResponse(**response_data)
 
     except ValueError as error:
         raise HTTPException(

@@ -6,7 +6,6 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
-
 router = APIRouter(
     prefix="/forms",
     tags=["Formulaires"],
@@ -35,10 +34,7 @@ ALLOWED_FORMS: dict[str, dict[str, str]] = {
         "intent": "immatriculation_vehicule",
     },
     "formulaire_reclamation_contravention.pdf": {
-        "title": (
-            "Formulaire de reclamation "
-            "sur avis de contravention"
-        ),
+        "title": ("Formulaire de reclamation " "sur avis de contravention"),
         "intent": "contestation_amende",
     },
 }
@@ -59,9 +55,7 @@ def list_forms() -> dict[str, list[dict[str, str]]]:
                 "filename": filename,
                 "title": metadata["title"],
                 "intent": metadata["intent"],
-                "download_url": (
-                    f"/forms/{quote(filename)}"
-                ),
+                "download_url": (f"/forms/{quote(filename)}"),
             }
         )
 
@@ -93,9 +87,7 @@ def download_form(
     if not file_path.is_file():
         raise HTTPException(
             status_code=404,
-            detail=(
-                "Le fichier PDF est absent du dossier forms."
-            ),
+            detail=("Le fichier PDF est absent du dossier forms."),
         )
 
     return FileResponse(

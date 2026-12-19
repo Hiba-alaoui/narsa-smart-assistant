@@ -43,9 +43,7 @@ class JourneyResponse(BaseModel):
     goal: str
     deadline: str | None = None
     warning: str | None = None
-    steps: list[JourneyStepResponse] = Field(
-        default_factory=list
-    )
+    steps: list[JourneyStepResponse] = Field(default_factory=list)
     completed_count: int
     total_steps: int
     progress: int
@@ -59,9 +57,7 @@ class JourneyPlanResponse(BaseModel):
     confidence: float = 0.0
     reason: str = ""
     journey: JourneyResponse | None = None
-    suggestions: list[dict[str, Any]] = Field(
-        default_factory=list
-    )
+    suggestions: list[dict[str, Any]] = Field(default_factory=list)
     message: str = ""
 
 

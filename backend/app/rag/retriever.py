@@ -13,16 +13,13 @@ from backend.app.core.embeddings import (
     get_embedding_model,
 )
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 CHROMA_DIR = PROJECT_ROOT / "backend" / "data" / "chroma_db"
 
 COLLECTION_NAME = "narsa_documents"
 
-EMBEDDING_MODEL_NAME = (
-    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-)
+EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 DEFAULT_TOP_K = 3
 DEFAULT_INTENT_BOOST = 0.18
@@ -109,34 +106,20 @@ class NarsaRetriever:
         intent_boost: float = DEFAULT_INTENT_BOOST,
     ) -> None:
         if not CHROMA_DIR.exists():
-            raise FileNotFoundError(
-                f"Base ChromaDB introuvable : {CHROMA_DIR}"
-            )
+            raise FileNotFoundError(f"Base ChromaDB introuvable : {CHROMA_DIR}")
 
         self.intent_boost = intent_boost
 
-        print(
-            "Chargement du modèle d'embedding "
-            "du retriever..."
-        )
+        print("Chargement du modèle d'embedding " "du retriever...")
 
         # Instance partagée avec le classifieur d'intentions.
-        self.embedding_model = get_embedding_model(
-            EMBEDDING_MODEL_NAME
-        )
+        self.embedding_model = get_embedding_model(EMBEDDING_MODEL_NAME)
 
-        self.client = chromadb.PersistentClient(
-            path=str(CHROMA_DIR)
-        )
+        self.client = chromadb.PersistentClient(path=str(CHROMA_DIR))
 
-        self.collection = self.client.get_collection(
-            name=COLLECTION_NAME
-        )
+        self.collection = self.client.get_collection(name=COLLECTION_NAME)
 
-        print(
-            "Retriever chargé. "
-            f"Nombre de chunks : {self.collection.count()}"
-        )
+        print("Retriever chargé. " f"Nombre de chunks : {self.collection.count()}")
 
     @staticmethod
     def enhance_query(
@@ -155,16 +138,12 @@ class NarsaRetriever:
         if intent:
             readable_intent = intent.replace("_", " ")
 
-            enhanced_query += (
-                f"\nIntention recherchée : {readable_intent}"
-            )
+            enhanced_query += f"\nIntention recherchée : {readable_intent}"
 
         if domain:
             readable_domain = domain.replace("_", " ")
 
-            enhanced_query += (
-                f"\nDomaine recherché : {readable_domain}"
-            )
+            enhanced_query += f"\nDomaine recherché : {readable_domain}"
 
         return enhanced_query
 
@@ -186,11 +165,7 @@ class NarsaRetriever:
         if not isinstance(raw_intents, str):
             return []
 
-        return [
-            intent.strip()
-            for intent in raw_intents.split(",")
-            if intent.strip()
-        ]
+        return [intent.strip() for intent in raw_intents.split(",") if intent.strip()]
 
     @staticmethod
     def normalize_for_matching(
@@ -207,9 +182,7 @@ class NarsaRetriever:
             if unicodedata.category(character) != "Mn"
         )
 
-        return " ".join(
-            without_accents.split()
-        )
+        return " ".join(without_accents.split())
 
     @classmethod
     def build_query_profile(
@@ -218,61 +191,33 @@ class NarsaRetriever:
         domain: str | None,
         intent: str | None,
     ) -> QueryProfile:
-        normalized_query = cls.normalize_for_matching(
-            query
-        )
+        normalized_query = cls.normalize_for_matching(query)
 
         has_mutation_context = any(
-            marker in normalized_query
-            for marker in MUTATION_QUERY_MARKERS
+            marker in normalized_query for marker in MUTATION_QUERY_MARKERS
         )
 
         mentions_visit_technical = any(
-            marker in normalized_query
-            for marker in VISIT_TECHNICAL_QUERY_MARKERS
+            marker in normalized_query for marker in VISIT_TECHNICAL_QUERY_MARKERS
         )
 
         mentions_documents = any(
-            marker in normalized_query
-            for marker in DOCUMENT_QUERY_MARKERS
+            marker in normalized_query for marker in DOCUMENT_QUERY_MARKERS
         )
 
-        asks_visit_documents = (
-            mentions_visit_technical
-            and mentions_documents
-        )
+        asks_visit_documents = mentions_visit_technical and mentions_documents
 
-        query_intents = {
-            value
-            for value in [intent]
-            if value
-        }
+        query_intents = {value for value in [intent] if value}
 
-        query_domains = {
-            value
-            for value in [domain]
-            if value
-        }
+        query_domains = {value for value in [domain] if value}
 
         if asks_visit_documents:
-            query_intents.add(
-                "visite_technique_documents"
-            )
-            query_domains.add(
-                INTENT_DOMAINS[
-                    "visite_technique_documents"
-                ]
-            )
+            query_intents.add("visite_technique_documents")
+            query_domains.add(INTENT_DOMAINS["visite_technique_documents"])
 
         if has_mutation_context:
-            query_intents.add(
-                "mutation_vehicule"
-            )
-            query_domains.add(
-                INTENT_DOMAINS[
-                    "mutation_vehicule"
-                ]
-            )
+            query_intents.add("mutation_vehicule")
+            query_domains.add(INTENT_DOMAINS["mutation_vehicule"])
 
         return QueryProfile(
             intents=frozenset(query_intents),
@@ -295,22 +240,16 @@ class NarsaRetriever:
         chunk_intent_set = set(chunk_intents)
 
         has_mutation_metadata = bool(
-            MUTATION_CONTEXT_INTENTS
-            .intersection(chunk_intent_set)
+            MUTATION_CONTEXT_INTENTS.intersection(chunk_intent_set)
         )
 
         if not profile.has_mutation_context:
             return (
-                "visite_technique_documents"
-                in chunk_intent_set
+                "visite_technique_documents" in chunk_intent_set
                 and not has_mutation_metadata
             )
 
-        return bool(
-            profile.intents.intersection(
-                chunk_intent_set
-            )
-        )
+        return bool(profile.intents.intersection(chunk_intent_set))
 
     def search(
         self,
@@ -334,11 +273,7 @@ class NarsaRetriever:
         top_k = max(1, top_k)
 
         profile = self.build_query_profile(
-            query=(
-                original_query
-                if original_query is not None
-                else query
-            ),
+            query=(original_query if original_query is not None else query),
             domain=domain,
             intent=intent,
         )
@@ -355,29 +290,18 @@ class NarsaRetriever:
             model=self.embedding_model,
         ).tolist()
 
-        normalized_original_query = self.normalize_for_matching(
-            original_query or query
-        )
+        normalized_original_query = self.normalize_for_matching(original_query or query)
         asks_for_procedure = any(
-            marker in normalized_original_query
-            for marker in PROCEDURE_QUERY_MARKERS
+            marker in normalized_original_query for marker in PROCEDURE_QUERY_MARKERS
         )
 
         where_filter = None
 
         if len(profile.domains) == 1:
-            where_filter = {
-                "domain": next(
-                    iter(profile.domains)
-                )
-            }
+            where_filter = {"domain": next(iter(profile.domains))}
 
         elif len(profile.domains) > 1:
-            where_filter = {
-                "domain": {
-                    "$in": sorted(profile.domains)
-                }
-            }
+            where_filter = {"domain": {"$in": sorted(profile.domains)}}
 
         # On récupère plus de candidats que nécessaire,
         # puis on les reclasse avec l'intention.
@@ -436,9 +360,7 @@ class NarsaRetriever:
                 ),
             )
 
-            chunk_intents = self.parse_intents(
-                metadata
-            )
+            chunk_intents = self.parse_intents(metadata)
 
             if not self.is_candidate_compatible(
                 profile=profile,
@@ -446,35 +368,24 @@ class NarsaRetriever:
             ):
                 continue
 
-            matched_query_intents = sorted(
-                profile.intents.intersection(
-                    chunk_intents
-                )
-            )
+            matched_query_intents = sorted(profile.intents.intersection(chunk_intents))
 
             context_coverage = (
-                len(matched_query_intents)
-                / len(profile.intents)
+                len(matched_query_intents) / len(profile.intents)
                 if profile.intents
                 else 0.0
             )
 
-            intent_match = bool(
-                intent
-                and intent in chunk_intents
-            )
+            intent_match = bool(intent and intent in chunk_intents)
 
             final_score = semantic_score
 
             if intent_match:
                 final_score += self.intent_boost
 
-            context_facet_boost = (
-                DEFAULT_CONTEXT_FACET_BOOST
-                * max(
-                    0,
-                    len(matched_query_intents) - 1,
-                )
+            context_facet_boost = DEFAULT_CONTEXT_FACET_BOOST * max(
+                0,
+                len(matched_query_intents) - 1,
             )
 
             final_score += context_facet_boost
@@ -493,30 +404,26 @@ class NarsaRetriever:
                 and re.search(
                     r"(?m)^#{2,6}\s+(?:"
                     + "|".join(
-                        re.escape(marker)
-                        for marker in PROCEDURE_SECTION_MARKERS
+                        re.escape(marker) for marker in PROCEDURE_SECTION_MARKERS
                     )
                     + r")\b",
                     normalized_document,
                 )
             )
-            has_procedure_steps = len(
-                re.findall(
-                    r"(?m)^\s*\d+[.)]\s+",
-                    normalized_document,
+            has_procedure_steps = (
+                len(
+                    re.findall(
+                        r"(?m)^\s*\d+[.)]\s+",
+                        normalized_document,
+                    )
                 )
-            ) >= 3
+                >= 3
+            )
             procedure_match = bool(
-                asks_for_procedure
-                and (
-                    procedure_heading_match
-                    or has_procedure_steps
-                )
+                asks_for_procedure and (procedure_heading_match or has_procedure_steps)
             )
             procedure_facet_boost = (
-                DEFAULT_PROCEDURE_FACET_BOOST
-                if procedure_match
-                else 0.0
+                DEFAULT_PROCEDURE_FACET_BOOST if procedure_match else 0.0
             )
             final_score += procedure_facet_boost
 
@@ -531,32 +438,16 @@ class NarsaRetriever:
             candidates.append(
                 {
                     "content": document,
-                    "domain": metadata.get(
-                        "domain"
-                    ),
-                    "title": metadata.get(
-                        "title"
-                    ),
-                    "filename": metadata.get(
-                        "filename"
-                    ),
-                    "relative_path": metadata.get(
-                        "relative_path"
-                    ),
-                    "chunk_index": metadata.get(
-                        "chunk_index"
-                    ),
+                    "domain": metadata.get("domain"),
+                    "title": metadata.get("title"),
+                    "filename": metadata.get("filename"),
+                    "relative_path": metadata.get("relative_path"),
+                    "chunk_index": metadata.get("chunk_index"),
                     "intents": chunk_intents,
                     "intent_match": intent_match,
-                    "query_intents": sorted(
-                        profile.intents
-                    ),
-                    "query_domains": sorted(
-                        profile.domains
-                    ),
-                    "matched_query_intents": (
-                        matched_query_intents
-                    ),
+                    "query_intents": sorted(profile.intents),
+                    "query_domains": sorted(profile.domains),
+                    "matched_query_intents": (matched_query_intents),
                     "context_coverage": round(
                         context_coverage,
                         4,
@@ -569,19 +460,13 @@ class NarsaRetriever:
                         semantic_score,
                         4,
                     ),
-                    "intent_boost": (
-                        self.intent_boost
-                        if intent_match
-                        else 0.0
-                    ),
+                    "intent_boost": (self.intent_boost if intent_match else 0.0),
                     "context_facet_boost": round(
                         context_facet_boost,
                         4,
                     ),
                     "procedure_match": procedure_match,
-                    "procedure_heading_match": (
-                        procedure_heading_match
-                    ),
+                    "procedure_heading_match": (procedure_heading_match),
                     "procedure_facet_boost": round(
                         procedure_facet_boost,
                         4,
@@ -608,9 +493,7 @@ class NarsaRetriever:
         selected_chunks = candidates[:top_k]
 
         if asks_for_procedure:
-            self._attach_ordered_document_content(
-                selected_chunks
-            )
+            self._attach_ordered_document_content(selected_chunks)
 
         for rank, chunk in enumerate(
             selected_chunks,
@@ -628,11 +511,7 @@ class NarsaRetriever:
         document_cache: dict[str, str] = {}
 
         for chunk in chunks:
-            source_field = (
-                "relative_path"
-                if chunk.get("relative_path")
-                else "filename"
-            )
+            source_field = "relative_path" if chunk.get("relative_path") else "filename"
             source_value = chunk.get(source_field)
 
             if not source_value:
@@ -650,14 +529,10 @@ class NarsaRetriever:
                     metadatas = result.get("metadatas", [])
                     ordered_chunks = sorted(
                         zip(metadatas, documents),
-                        key=lambda item: int(
-                            item[0].get("chunk_index", 0)
-                        ),
+                        key=lambda item: int(item[0].get("chunk_index", 0)),
                     )
-                    document_cache[cache_key] = (
-                        self._merge_ordered_chunks(
-                            [item[1] for item in ordered_chunks]
-                        )
+                    document_cache[cache_key] = self._merge_ordered_chunks(
+                        [item[1] for item in ordered_chunks]
                     )
                 except Exception:
                     document_cache[cache_key] = ""
@@ -702,8 +577,7 @@ if __name__ == "__main__":
     retriever = NarsaRetriever()
 
     test_question = (
-        "Quels documents faut-il pour remplacer "
-        "un permis de conduire perdu ?"
+        "Quels documents faut-il pour remplacer " "un permis de conduire perdu ?"
     )
 
     results = retriever.search(
@@ -724,21 +598,9 @@ if __name__ == "__main__":
         print(f"Titre : {result['title']}")
         print(f"Fichier : {result['filename']}")
         print(f"Intentions : {result['intents']}")
-        print(
-            "Correspondance intention : "
-            f"{result['intent_match']}"
-        )
-        print(
-            "Score sémantique : "
-            f"{result['semantic_score']}"
-        )
-        print(
-            "Bonus intention : "
-            f"{result['intent_boost']}"
-        )
-        print(
-            "Score final : "
-            f"{result['similarity_score']}"
-        )
+        print("Correspondance intention : " f"{result['intent_match']}")
+        print("Score sémantique : " f"{result['semantic_score']}")
+        print("Bonus intention : " f"{result['intent_boost']}")
+        print("Score final : " f"{result['similarity_score']}")
         print("\nContenu :")
         print(result["content"])

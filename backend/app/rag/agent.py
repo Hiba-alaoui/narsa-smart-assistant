@@ -35,7 +35,6 @@ from backend.app.rag.rag_service import (
     DEFAULT_CLARIFICATION_THRESHOLD,
 )
 
-
 SEARCH_TOOL_NAME = "rechercher_documents"
 MAX_EXCERPTS_PER_SEARCH = 3
 # Le modèle lit des documents entiers ; le plus long fait 5,1 Ko.
@@ -238,8 +237,8 @@ class _AgentRun:
         rag.retriever._attach_ordered_document_content(contexts)
 
         for context in contexts:
-            context["content"] = (
-                context.get("document_content") or context.get("content")
+            context["content"] = context.get("document_content") or context.get(
+                "content"
             )
 
         self.contexts.extend(contexts)
@@ -266,9 +265,9 @@ class _AgentRun:
             "resultats": [
                 {
                     "titre": context.get("title") or "Document NARSA",
-                    "extrait": (
-                        (context.get("content") or "").strip()
-                    )[:MAX_EXCERPT_CHARS],
+                    "extrait": ((context.get("content") or "").strip())[
+                        :MAX_EXCERPT_CHARS
+                    ],
                 }
                 for context in contexts
             ]
@@ -419,8 +418,7 @@ def _run_agent(
         finish_reason=finish_reason,
     ):
         raise RuntimeError(
-            "Réponse de l'agent incomplète "
-            f"({finish_reason or 'raison inconnue'})."
+            "Réponse de l'agent incomplète " f"({finish_reason or 'raison inconnue'})."
         )
 
     return {
@@ -444,9 +442,7 @@ def agent_answer(
     cleaned_question = question.strip()
 
     if len(cleaned_question) < 2:
-        raise ValueError(
-            "La question doit contenir au moins 2 caractères."
-        )
+        raise ValueError("La question doit contenir au moins 2 caractères.")
 
     if use_cache:
         cached = answer_cache.get(
@@ -523,9 +519,8 @@ def agent_answer(
         # Pas de formulaire PDF sur une intention incertaine.
         "low_confidence_rescue": uncertain or run.low_confidence_rescue,
         "classification": classification,
-        "retrieval_query": "; ".join(
-            search["requete"] for search in run.searches
-        ) or None,
+        "retrieval_query": "; ".join(search["requete"] for search in run.searches)
+        or None,
         "sources": run.sources,
         "generated": True,
         "model": service.model_name,
@@ -535,8 +530,7 @@ def agent_answer(
         "classification_time_ms": round(classification_time_ms, 2),
         "retrieval_time_ms": round(run.retrieval_time_ms, 2),
         "generation_time_ms": round(
-            (perf_counter() - generation_started_at) * 1000
-            - run.retrieval_time_ms,
+            (perf_counter() - generation_started_at) * 1000 - run.retrieval_time_ms,
             2,
         ),
         "total_time_ms": round(

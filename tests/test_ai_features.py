@@ -136,13 +136,9 @@ def test_related_questions_stay_on_topic() -> None:
     )
 
     assert 1 <= len(suggestions) <= 3
+    assert all(question.endswith("?") for question in suggestions)
     assert all(
-        question.endswith("?")
-        for question in suggestions
-    )
-    assert all(
-        question != "Comment récupérer mon permis perdu ?"
-        for question in suggestions
+        question != "Comment récupérer mon permis perdu ?" for question in suggestions
     )
 
 
@@ -168,9 +164,7 @@ class FakeLog:
     ) -> None:
         self.question = question
         self.domain = domain
-        self.created_at = datetime.now(
-            timezone.utc
-        ) - timedelta(minutes=offset_minutes)
+        self.created_at = datetime.now(timezone.utc) - timedelta(minutes=offset_minutes)
 
 
 def test_blind_spots_group_similar_questions(
@@ -207,8 +201,7 @@ def test_blind_spots_group_similar_questions(
 
     themes = insights.build_blind_spots(
         session=None,
-        since=datetime.now(timezone.utc)
-        - timedelta(days=7),
+        since=datetime.now(timezone.utc) - timedelta(days=7),
     )
 
     assert len(themes) == 2

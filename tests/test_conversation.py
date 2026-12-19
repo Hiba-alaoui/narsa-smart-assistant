@@ -10,13 +10,10 @@ from backend.app.rag import rag_service
 from backend.app.rag.rag_service import NarsaRAGService
 from backend.app.routes import ask as ask_route
 
-
 client = TestClient(app)
 
 PERMIT_CONTEXT = {
-    "previous_question": (
-        "J’ai perdu mon permis de conduire, que dois-je faire ?"
-    ),
+    "previous_question": ("J’ai perdu mon permis de conduire, que dois-je faire ?"),
     "previous_domain": "permis",
     "previous_intent": "permis_perte",
 }
@@ -28,9 +25,7 @@ def test_b_permit_form_followup_returns_verified_service_link(
     monkeypatch.setattr(
         ask_route,
         "generate_answer",
-        lambda **kwargs: pytest.fail(
-            "Le pipeline ne doit pas être appelé."
-        ),
+        lambda **kwargs: pytest.fail("Le pipeline ne doit pas être appelé."),
     )
 
     response = client.post(
@@ -52,8 +47,7 @@ def test_b_permit_form_followup_returns_verified_service_link(
         "Accéder au service officiel de duplicata du permis"
     )
     assert payload["service_links"][0]["url"] == (
-        "https://khadamatnarsa.ma/fr/services/"
-        "duplicata-de-mon-permis-de-conduire"
+        "https://khadamatnarsa.ma/fr/services/" "duplicata-de-mon-permis-de-conduire"
     )
     assert payload["service_links"][0]["url"] in payload["answer"]
     assert ".pdf" not in payload["answer"].lower()
@@ -110,9 +104,7 @@ def test_explicit_form_topic_overrides_permit_context(
     monkeypatch.setattr(
         ask_route,
         "generate_answer",
-        lambda **kwargs: pytest.fail(
-            "Le pipeline ne doit pas être appelé."
-        ),
+        lambda **kwargs: pytest.fail("Le pipeline ne doit pas être appelé."),
     )
 
     response = client.post(
@@ -130,14 +122,9 @@ def test_explicit_form_topic_overrides_permit_context(
     assert payload["intent"] == expected_intent
     assert payload["domain"] == expected_domain
     assert payload["needs_clarification"] is expects_clarification
-    assert [
-        form["filename"]
-        for form in payload["forms"]
-    ] == expected_filenames
+    assert [form["filename"] for form in payload["forms"]] == expected_filenames
     assert payload["service_links"] == []
-    assert "duplicata-de-mon-permis-de-conduire" not in (
-        payload["answer"]
-    )
+    assert "duplicata-de-mon-permis-de-conduire" not in (payload["answer"])
 
     if expected_intent == "carte_grise_demande":
         assert "immatriculation" in payload["answer"]
@@ -233,18 +220,14 @@ def test_e_general_carte_grise_requests_case_selection(
     service.clarification_threshold = 0.60
     service.minimum_similarity_score = 0.30
 
-    result = service.search(
-        "Quels documents faut-il pour obtenir une carte grise ?"
-    )
+    result = service.search("Quels documents faut-il pour obtenir une carte grise ?")
 
     assert result["status"] == "clarification_required"
     assert "première immatriculation" in result["message"]
     assert "mutation" in result["message"]
     assert "échange" in result["message"]
     assert "duplicata" in result["message"]
-    assert "khadamatnarsa.ma/fr/services/carte-grise" not in (
-        result["message"]
-    )
+    assert "khadamatnarsa.ma/fr/services/carte-grise" not in (result["message"])
 
 
 def _fake_answer(

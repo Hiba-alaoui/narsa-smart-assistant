@@ -24,7 +24,6 @@ from backend.app.schemas.journeys import (
     JourneyStepUpdateRequest,
 )
 
-
 router = APIRouter(
     prefix="/journeys",
     tags=["Parcours guidés"],
@@ -92,9 +91,7 @@ def plan_journey(
         detected=True,
         confidence=confidence,
         reason=reason,
-        journey=JourneyResponse(
-            **serialize_journey(journey)
-        ),
+        journey=JourneyResponse(**serialize_journey(journey)),
         message=(
             "Voici les étapes de votre démarche. Cochez-les "
             "au fur et à mesure : votre progression est "
@@ -127,11 +124,7 @@ def start_journey(
     journey = create_journey(
         session=session,
         journey_key=journey_key,
-        goal=(
-            payload.goal
-            if payload and payload.goal
-            else definition["title"]
-        ),
+        goal=(payload.goal if payload and payload.goal else definition["title"]),
         session_id=payload.session_id if payload else None,
     )
 

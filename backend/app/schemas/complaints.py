@@ -4,7 +4,6 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-
 COMPLAINT_CATEGORIES = (
     "permis",
     "vehicule",
@@ -80,9 +79,7 @@ class ComplaintCreateRequest(BaseModel):
         if normalized not in COMPLAINT_CATEGORIES:
             allowed = ", ".join(COMPLAINT_CATEGORIES)
 
-            raise ValueError(
-                f"Catégorie invalide. Valeurs autorisées : {allowed}."
-            )
+            raise ValueError(f"Catégorie invalide. Valeurs autorisées : {allowed}.")
 
         return normalized
 
@@ -140,9 +137,7 @@ class ComplaintResponse(BaseModel):
     responded_by: str | None = None
     created_at: datetime
     updated_at: datetime
-    events: list[ComplaintEventResponse] = Field(
-        default_factory=list
-    )
+    events: list[ComplaintEventResponse] = Field(default_factory=list)
     # Renseigné uniquement sur les routes agent : le suivi
     # citoyen n'expose jamais l'état de la notification.
     notification: EmailNotificationStatus | None = None
@@ -209,17 +204,13 @@ class ComplaintAnalysisResponse(BaseModel):
     detected_intent: str | None = None
     priority: str
     priority_label: str
-    priority_reasons: list[str] = Field(
-        default_factory=list
-    )
+    priority_reasons: list[str] = Field(default_factory=list)
     instant_answer: ComplaintInstantAnswer | None = None
 
 
 class ComplaintListResponse(BaseModel):
     total: int
-    items: list[ComplaintSummary] = Field(
-        default_factory=list
-    )
+    items: list[ComplaintSummary] = Field(default_factory=list)
 
 
 class ComplaintStatusUpdateRequest(BaseModel):
@@ -241,9 +232,7 @@ class ComplaintStatusUpdateRequest(BaseModel):
         if normalized not in COMPLAINT_STATUSES:
             allowed = ", ".join(COMPLAINT_STATUSES)
 
-            raise ValueError(
-                f"Statut invalide. Valeurs autorisées : {allowed}."
-            )
+            raise ValueError(f"Statut invalide. Valeurs autorisées : {allowed}.")
 
         return normalized
 
@@ -270,8 +259,7 @@ class ComplaintResponseRequest(BaseModel):
 
         if normalized not in {"traitee", "rejetee", "en_cours"}:
             raise ValueError(
-                "Statut invalide pour une réponse : "
-                "traitee, rejetee ou en_cours."
+                "Statut invalide pour une réponse : " "traitee, rejetee ou en_cours."
             )
 
         return normalized

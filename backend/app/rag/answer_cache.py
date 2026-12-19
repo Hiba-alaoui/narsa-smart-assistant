@@ -5,11 +5,9 @@ import threading
 import time
 import unicodedata
 from copy import deepcopy
-from pathlib import Path
 from typing import Any
 
 from backend.app.core.config import settings
-
 
 """
 Cache des réponses documentaires.
@@ -24,9 +22,7 @@ cache (voir `_is_cacheable_question`).
 """
 
 
-DOCUMENTS_DIR = (
-    settings.project_root / "backend" / "data" / "documents"
-)
+DOCUMENTS_DIR = settings.project_root / "backend" / "data" / "documents"
 
 MAX_ENTRIES = 256
 DEFAULT_TTL_SECONDS = 3600.0
@@ -58,14 +54,11 @@ def normalize_question(question: str) -> str:
     decomposed = unicodedata.normalize("NFD", question.lower())
 
     without_accents = "".join(
-        character
-        for character in decomposed
-        if unicodedata.category(character) != "Mn"
+        character for character in decomposed if unicodedata.category(character) != "Mn"
     )
 
     cleaned = "".join(
-        character if character.isalnum() else " "
-        for character in without_accents
+        character if character.isalnum() else " " for character in without_accents
     )
 
     return " ".join(cleaned.split())
@@ -76,10 +69,7 @@ def _is_cacheable_question(question: str) -> bool:
     if len(question) > MAX_QUESTION_LENGTH:
         return False
 
-    return not any(
-        pattern.search(question)
-        for pattern in _SENSITIVE_PATTERNS
-    )
+    return not any(pattern.search(question) for pattern in _SENSITIVE_PATTERNS)
 
 
 def documents_signature() -> str:

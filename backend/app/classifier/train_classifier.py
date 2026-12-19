@@ -12,7 +12,6 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.preprocessing import LabelEncoder
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 TRAIN_PATH = PROJECT_ROOT / "backend" / "data" / "train.csv"
@@ -31,10 +30,7 @@ TRAINING_SUMMARY_PATH = RESULTS_DIR / "training_summary.json"
 TRAIN_EMBEDDINGS_PATH = MODELS_DIR / "train_embeddings.npy"
 TEST_EMBEDDINGS_PATH = MODELS_DIR / "test_embeddings.npy"
 
-MODEL_NAME = (
-    "sentence-transformers/"
-    "paraphrase-multilingual-MiniLM-L12-v2"
-)
+MODEL_NAME = "sentence-transformers/" "paraphrase-multilingual-MiniLM-L12-v2"
 
 EXPECTED_COLUMNS = {"id", "text", "domain", "intent"}
 EXPECTED_INTENT_COUNT = 60
@@ -53,9 +49,7 @@ def create_directories() -> None:
 def load_dataset(path: Path, name: str) -> pd.DataFrame:
     """Charge et valide un fichier CSV."""
     if not path.exists():
-        raise FileNotFoundError(
-            f"Le fichier {name} est introuvable : {path}"
-        )
+        raise FileNotFoundError(f"Le fichier {name} est introuvable : {path}")
 
     dataframe = pd.read_csv(path)
 
@@ -63,14 +57,11 @@ def load_dataset(path: Path, name: str) -> pd.DataFrame:
 
     if missing_columns:
         raise ValueError(
-            f"Colonnes manquantes dans {name} : "
-            f"{sorted(missing_columns)}"
+            f"Colonnes manquantes dans {name} : " f"{sorted(missing_columns)}"
         )
 
     if dataframe[list(EXPECTED_COLUMNS)].isna().any().any():
-        raise ValueError(
-            f"Des valeurs manquantes sont présentes dans {name}."
-        )
+        raise ValueError(f"Des valeurs manquantes sont présentes dans {name}.")
 
     dataframe = dataframe.copy()
 
@@ -114,23 +105,16 @@ def validate_datasets(
 
     if len(train_domains) != EXPECTED_DOMAIN_COUNT:
         raise ValueError(
-            "Le train doit contenir exactement "
-            f"{EXPECTED_DOMAIN_COUNT} domaines."
+            "Le train doit contenir exactement " f"{EXPECTED_DOMAIN_COUNT} domaines."
         )
 
     if train_intents != test_intents:
-        raise ValueError(
-            "Les intentions du train et du test sont différentes."
-        )
+        raise ValueError("Les intentions du train et du test sont différentes.")
 
     if train_domains != test_domains:
-        raise ValueError(
-            "Les domaines du train et du test sont différents."
-        )
+        raise ValueError("Les domaines du train et du test sont différents.")
 
-    overlap = set(train_dataframe["text"]) & set(
-        test_dataframe["text"]
-    )
+    overlap = set(train_dataframe["text"]) & set(test_dataframe["text"])
 
     if overlap:
         raise ValueError(
@@ -151,14 +135,9 @@ def build_intent_to_domain_mapping(
 
     Une intention doit appartenir à un seul domaine.
     """
-    domain_counts = (
-        train_dataframe.groupby("intent")["domain"]
-        .nunique()
-    )
+    domain_counts = train_dataframe.groupby("intent")["domain"].nunique()
 
-    inconsistent_intents = domain_counts[
-        domain_counts > 1
-    ]
+    inconsistent_intents = domain_counts[domain_counts > 1]
 
     if not inconsistent_intents.empty:
         raise ValueError(
@@ -167,9 +146,7 @@ def build_intent_to_domain_mapping(
         )
 
     mapping = (
-        train_dataframe[
-            ["intent", "domain"]
-        ]
+        train_dataframe[["intent", "domain"]]
         .drop_duplicates()
         .set_index("intent")["domain"]
         .sort_index()
@@ -208,9 +185,7 @@ def encode_texts(
     dataset_name: str,
 ) -> np.ndarray:
     """Transforme une liste de textes en embeddings."""
-    print(
-        f"\nCréation des embeddings pour {dataset_name}..."
-    )
+    print(f"\nCréation des embeddings pour {dataset_name}...")
 
     start_time = time.perf_counter()
 
@@ -224,14 +199,8 @@ def encode_texts(
 
     elapsed_time = time.perf_counter() - start_time
 
-    print(
-        f"Embeddings {dataset_name} créés : "
-        f"{embeddings.shape}"
-    )
-    print(
-        f"Temps d'encodage {dataset_name} : "
-        f"{elapsed_time:.2f} secondes"
-    )
+    print(f"Embeddings {dataset_name} créés : " f"{embeddings.shape}")
+    print(f"Temps d'encodage {dataset_name} : " f"{elapsed_time:.2f} secondes")
 
     return embeddings
 
@@ -261,10 +230,7 @@ def train_classifier(
 
     elapsed_time = time.perf_counter() - start_time
 
-    print(
-        f"Entraînement terminé en "
-        f"{elapsed_time:.2f} secondes"
-    )
+    print(f"Entraînement terminé en " f"{elapsed_time:.2f} secondes")
 
     print(
         "Nombre d'itérations maximal observé :",
@@ -286,13 +252,9 @@ def evaluate_quickly(
 
     L'évaluation détaillée sera réalisée à l'étape suivante.
     """
-    train_predictions = classifier.predict(
-        train_embeddings
-    )
+    train_predictions = classifier.predict(train_embeddings)
 
-    test_predictions = classifier.predict(
-        test_embeddings
-    )
+    test_predictions = classifier.predict(test_embeddings)
 
     metrics = {
         "train_accuracy": float(
@@ -324,22 +286,10 @@ def evaluate_quickly(
     }
 
     print("\nPremière évaluation")
-    print(
-        f"Train accuracy : "
-        f"{metrics['train_accuracy']:.4f}"
-    )
-    print(
-        f"Train macro F1 : "
-        f"{metrics['train_macro_f1']:.4f}"
-    )
-    print(
-        f"Test accuracy : "
-        f"{metrics['test_accuracy']:.4f}"
-    )
-    print(
-        f"Test macro F1 : "
-        f"{metrics['test_macro_f1']:.4f}"
-    )
+    print(f"Train accuracy : " f"{metrics['train_accuracy']:.4f}")
+    print(f"Train macro F1 : " f"{metrics['train_macro_f1']:.4f}")
+    print(f"Test accuracy : " f"{metrics['test_accuracy']:.4f}")
+    print(f"Test macro F1 : " f"{metrics['test_macro_f1']:.4f}")
 
     return metrics
 
@@ -392,12 +342,8 @@ def save_artifacts(
             "max_iter": classifier.max_iter,
             "random_state": RANDOM_STATE,
         },
-        "number_of_intents": int(
-            len(label_encoder.classes_)
-        ),
-        "number_of_domains": int(
-            len(set(intent_to_domain.values()))
-        ),
+        "number_of_intents": int(len(label_encoder.classes_)),
+        "number_of_domains": int(len(set(intent_to_domain.values()))),
         "classes": label_encoder.classes_.tolist(),
         "metrics": metrics,
         "train_shape": list(train_shape),
@@ -458,19 +404,13 @@ def main() -> None:
         test_dataframe,
     )
 
-    intent_to_domain = build_intent_to_domain_mapping(
-        train_dataframe
-    )
+    intent_to_domain = build_intent_to_domain_mapping(train_dataframe)
 
     label_encoder = LabelEncoder()
 
-    train_labels = label_encoder.fit_transform(
-        train_dataframe["intent"]
-    )
+    train_labels = label_encoder.fit_transform(train_dataframe["intent"])
 
-    test_labels = label_encoder.transform(
-        test_dataframe["intent"]
-    )
+    test_labels = label_encoder.transform(test_dataframe["intent"])
 
     print(
         "\nNombre de classes encodées :",
@@ -518,22 +458,16 @@ def main() -> None:
         test_labels,
     )
 
-    embedding_dimension = (
-        model.get_sentence_embedding_dimension()
-    )
+    embedding_dimension = model.get_sentence_embedding_dimension()
 
     if embedding_dimension is None:
-        embedding_dimension = int(
-            train_embeddings.shape[1]
-        )
+        embedding_dimension = int(train_embeddings.shape[1])
 
     save_artifacts(
         classifier=classifier,
         label_encoder=label_encoder,
         intent_to_domain=intent_to_domain,
-        embedding_dimension=int(
-            embedding_dimension
-        ),
+        embedding_dimension=int(embedding_dimension),
         metrics=metrics,
         train_shape=train_embeddings.shape,
         test_shape=test_embeddings.shape,

@@ -78,9 +78,7 @@ def test_classify_contract(k):
 
 
 def test_route_http_success():
-    with patch(
-        "backend.app.decision.decision_router.predict_intent"
-    ) as fake:
+    with patch("backend.app.decision.decision_router.predict_intent") as fake:
         fake.return_value = dict(
             text="permis",
             normalized_text="permis",

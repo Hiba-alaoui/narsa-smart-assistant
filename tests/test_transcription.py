@@ -6,7 +6,6 @@ from backend.app.ai import transcription
 from backend.app.main import app
 from backend.app.routes import ask as ask_module
 
-
 client = TestClient(app)
 AUDIO = b"\x1aE\xdf\xa3" + b"\x00" * 2000
 
@@ -73,7 +72,10 @@ def test_spoken_text_drops_silent_segments():
         "text": "Bonjour. Sous-titres réalisés par la communauté.",
         "segments": [
             {"text": " Bonjour.", "no_speech_prob": 0.05},
-            {"text": " Sous-titres réalisés par la communauté.", "no_speech_prob": 0.92},
+            {
+                "text": " Sous-titres réalisés par la communauté.",
+                "no_speech_prob": 0.92,
+            },
         ],
     }
 

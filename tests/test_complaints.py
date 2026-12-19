@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 
 from backend.app.main import app
 
-
 client = TestClient(app)
 
 
@@ -20,8 +19,7 @@ def build_payload(**overrides: Any) -> dict[str, Any]:
         "category": "permis",
         "subject": "Retard de duplicata",
         "message": (
-            "Ma demande de duplicata de permis est "
-            "sans réponse depuis deux mois."
+            "Ma demande de duplicata de permis est " "sans réponse depuis deux mois."
         ),
         "consent": True,
     }
@@ -108,9 +106,7 @@ def test_reference_lookup_is_case_insensitive() -> None:
     )
 
     assert response.status_code == 200
-    assert response.json()["reference"] == (
-        created["reference"]
-    )
+    assert response.json()["reference"] == (created["reference"])
 
 
 @pytest.mark.parametrize(
@@ -182,12 +178,8 @@ def test_analysis_suggests_category_and_priority(
     assert data["category_is_reliable"] is True
     assert data["priority"] == "haute"
     assert data["priority_reasons"]
-    assert data["instant_answer"]["answer"] == (
-        "Le duplicata se demande en agence."
-    )
-    assert data["instant_answer"]["sources"] == [
-        "Duplicata du permis"
-    ]
+    assert data["instant_answer"]["answer"] == ("Le duplicata se demande en agence.")
+    assert data["instant_answer"]["sources"] == ["Duplicata du permis"]
 
 
 def test_analysis_hides_answer_without_context(
@@ -280,7 +272,5 @@ def test_priority_is_stored_at_submission(
 
     assert tracked["priority"] == "urgente"
     assert tracked["priority_label"] == "Urgente"
-    assert tracked["detected_intent"] == (
-        "declaration_accident"
-    )
+    assert tracked["detected_intent"] == ("declaration_accident")
     assert "priorité" in tracked["events"][0]["note"].lower()

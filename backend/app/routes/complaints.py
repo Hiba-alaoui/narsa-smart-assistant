@@ -34,7 +34,6 @@ from backend.app.schemas.complaints import (
     ComplaintTrackingRequest,
 )
 
-
 router = APIRouter(
     prefix="/complaints",
     tags=["Réclamations"],
@@ -50,9 +49,7 @@ def list_categories() -> dict[str, list[dict[str, str]]]:
                 "value": value,
                 "label": label,
             }
-            for value, label in (
-                COMPLAINT_CATEGORY_LABELS.items()
-            )
+            for value, label in (COMPLAINT_CATEGORY_LABELS.items())
         ]
     }
 
@@ -113,9 +110,7 @@ def analyze_text(
         "intent": result.get("intent"),
         "confidence": result.get("confidence", 0.0),
         "sources": [
-            source.get("title")
-            or source.get("filename")
-            or "source"
+            source.get("title") or source.get("filename") or "source"
             for source in result.get("sources", [])[:3]
         ],
     }
@@ -136,11 +131,7 @@ def analyze_complaint(
     priorité estimée et réponse immédiate si le sujet est
     déjà couvert par les documents officiels.
     """
-    text = " ".join(
-        part
-        for part in [payload.subject, payload.message]
-        if part
-    )
+    text = " ".join(part for part in [payload.subject, payload.message] if part)
 
     return ComplaintAnalysisResponse(
         **analyze_text(
@@ -228,6 +219,4 @@ def track_complaint(
             ),
         )
 
-    return ComplaintResponse(
-        **serialize_complaint(complaint)
-    )
+    return ComplaintResponse(**serialize_complaint(complaint))

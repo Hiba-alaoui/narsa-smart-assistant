@@ -17,7 +17,6 @@ from backend.app.schemas.complaints import (
     COMPLAINT_CATEGORY_LABELS,
 )
 
-
 LOW_CONFIDENCE_THRESHOLD = 0.60
 
 # Texte enregistré à la place d'un échange quand le citoyen n'a pas
@@ -62,14 +61,10 @@ def _log_metrics(
     )
 
     if since is not None:
-        statement = statement.where(
-            ConversationLog.created_at >= since
-        )
+        statement = statement.where(ConversationLog.created_at >= since)
 
     if until is not None:
-        statement = statement.where(
-            ConversationLog.created_at < until
-        )
+        statement = statement.where(ConversationLog.created_at < until)
 
     row = session.execute(statement).one()
 
@@ -87,19 +82,13 @@ def _count_where(
     since: datetime | None = None,
     until: datetime | None = None,
 ) -> int:
-    statement = select(
-        func.count(ConversationLog.id)
-    ).where(condition)
+    statement = select(func.count(ConversationLog.id)).where(condition)
 
     if since is not None:
-        statement = statement.where(
-            ConversationLog.created_at >= since
-        )
+        statement = statement.where(ConversationLog.created_at >= since)
 
     if until is not None:
-        statement = statement.where(
-            ConversationLog.created_at < until
-        )
+        statement = statement.where(ConversationLog.created_at < until)
 
     return int(session.scalar(statement) or 0)
 
@@ -136,14 +125,12 @@ def build_dashboard(
 
     low_confidence = _count_where(
         session,
-        ConversationLog.confidence
-        < LOW_CONFIDENCE_THRESHOLD,
+        ConversationLog.confidence < LOW_CONFIDENCE_THRESHOLD,
         since=current_start,
     )
     previous_low_confidence = _count_where(
         session,
-        ConversationLog.confidence
-        < LOW_CONFIDENCE_THRESHOLD,
+        ConversationLog.confidence < LOW_CONFIDENCE_THRESHOLD,
         since=previous_start,
         until=current_start,
     )
@@ -247,24 +234,15 @@ def build_sentiment_stats(
     ).where(ConversationLog.sentiment.is_not(None))
 
     if since is not None:
-        statement = statement.where(
-            ConversationLog.created_at >= since
-        )
+        statement = statement.where(ConversationLog.created_at >= since)
 
     if until is not None:
-        statement = statement.where(
-            ConversationLog.created_at < until
-        )
+        statement = statement.where(ConversationLog.created_at < until)
 
-    counts = dict(
-        session.execute(
-            statement.group_by(ConversationLog.sentiment)
-        ).all()
-    )
+    counts = dict(session.execute(statement.group_by(ConversationLog.sentiment)).all())
 
     return {
-        label: int(counts.get(label, 0))
-        for label in ("negatif", "neutre", "positif")
+        label: int(counts.get(label, 0)) for label in ("negatif", "neutre", "positif")
     }
 
 
@@ -290,9 +268,7 @@ def build_unhappy_messages(
     )
 
     if since is not None:
-        statement = statement.where(
-            ConversationLog.created_at >= since
-        )
+        statement = statement.where(ConversationLog.created_at >= since)
 
     messages: dict[str, dict[str, Any]] = {}
 
@@ -310,26 +286,19 @@ def build_timeseries(
     days: int = 7,
 ) -> list[dict[str, Any]]:
     """Nombre d'interactions par jour sur la période, dont mécontentes."""
-    start = datetime.now(timezone.utc) - timedelta(
-        days=days
-    )
+    start = datetime.now(timezone.utc) - timedelta(days=days)
 
     rows = session.execute(
         select(
             func.date(ConversationLog.created_at),
             func.count(ConversationLog.id),
-            func.sum(
-                case((ConversationLog.sentiment == "negatif", 1), else_=0)
-            ),
+            func.sum(case((ConversationLog.sentiment == "negatif", 1), else_=0)),
         )
         .where(ConversationLog.created_at >= start)
         .group_by(func.date(ConversationLog.created_at))
     ).all()
 
-    counts = {
-        str(row[0]): (int(row[1] or 0), int(row[2] or 0))
-        for row in rows
-    }
+    counts = {str(row[0]): (int(row[1] or 0), int(row[2] or 0)) for row in rows}
 
     series: list[dict[str, Any]] = []
     today = datetime.now(timezone.utc).date()
@@ -360,9 +329,7 @@ def build_domain_distribution(
     ).group_by(ConversationLog.domain)
 
     if since is not None:
-        statement = statement.where(
-            ConversationLog.created_at >= since
-        )
+        statement = statement.where(ConversationLog.created_at >= since)
 
     rows = session.execute(statement).all()
     total = sum(int(row[1] or 0) for row in rows) or 1
@@ -407,21 +374,22 @@ def build_top_intents(
     )
 
     if since is not None:
-        statement = statement.where(
-            ConversationLog.created_at >= since
-        )
+        statement = statement.where(ConversationLog.created_at >= since)
 
     rows = session.execute(statement).all()
-    total = int(
-        session.scalar(
-            select(func.count(ConversationLog.id)).where(
-                ConversationLog.created_at >= since
+    total = (
+        int(
+            session.scalar(
+                select(func.count(ConversationLog.id)).where(
+                    ConversationLog.created_at >= since
+                )
+                if since is not None
+                else select(func.count(ConversationLog.id))
             )
-            if since is not None
-            else select(func.count(ConversationLog.id))
+            or 0
         )
-        or 0
-    ) or 1
+        or 1
+    )
 
     return [
         {
@@ -524,10 +492,7 @@ def build_complaint_stats(
         ).group_by(Complaint.status)
     ).all()
 
-    by_status = {
-        row[0]: int(row[1] or 0)
-        for row in rows
-    }
+    by_status = {row[0]: int(row[1] or 0) for row in rows}
 
     return {
         "total": sum(by_status.values()),
@@ -625,13 +590,9 @@ def build_feedback_stats(
     ).where(ConversationLog.feedback.is_not(None))
 
     if since is not None:
-        statement = statement.where(
-            ConversationLog.created_at >= since
-        )
+        statement = statement.where(ConversationLog.created_at >= since)
 
-    rows = session.execute(
-        statement.group_by(ConversationLog.feedback)
-    ).all()
+    rows = session.execute(statement.group_by(ConversationLog.feedback)).all()
 
     counts = {row[0]: int(row[1] or 0) for row in rows}
     useful = counts.get("useful", 0)
@@ -642,9 +603,7 @@ def build_feedback_stats(
         "useful": useful,
         "not_useful": not_useful,
         "total": total,
-        "satisfaction": (
-            round(useful / total * 100) if total else None
-        ),
+        "satisfaction": (round(useful / total * 100) if total else None),
     }
 
 
@@ -677,9 +636,7 @@ def purge_expired_data(
         limit = today - timedelta(days=settings.conversation_retention_days)
         removed["conversations"] = int(
             session.execute(
-                delete(ConversationLog).where(
-                    ConversationLog.created_at < limit
-                )
+                delete(ConversationLog).where(ConversationLog.created_at < limit)
             ).rowcount
             or 0
         )
@@ -709,9 +666,7 @@ def delete_session_conversations(
 ) -> int:
     """Droit à l'effacement : supprime les échanges d'une session."""
     removed = session.execute(
-        delete(ConversationLog).where(
-            ConversationLog.session_id == session_id
-        )
+        delete(ConversationLog).where(ConversationLog.session_id == session_id)
     ).rowcount
     session.commit()
 

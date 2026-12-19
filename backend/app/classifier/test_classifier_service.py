@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from backend.app.classifier.classifier_service import predict_intent
 
-
 TEST_QUESTIONS = [
     "J'ai perdu mon permis de conduire.",
     "Comment payer une amende ?",

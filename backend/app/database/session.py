@@ -34,9 +34,7 @@ def _prepare_sqlite_directory(database_url: str) -> None:
     if not database_url.startswith(prefix):
         return
 
-    file_path = Path(
-        database_url[len(prefix):]
-    )
+    file_path = Path(database_url[len(prefix) :])
 
     file_path.parent.mkdir(
         parents=True,
@@ -100,16 +98,12 @@ def _apply_light_migrations() -> None:
         if table not in tables:
             continue
 
-        existing = {
-            column["name"]
-            for column in inspector.get_columns(table)
-        }
+        existing = {column["name"] for column in inspector.get_columns(table)}
 
         for column, definition in columns.items():
             if column not in existing:
                 statements.append(
-                    f"ALTER TABLE {table} "
-                    f"ADD COLUMN {column} {definition}"
+                    f"ALTER TABLE {table} " f"ADD COLUMN {column} {definition}"
                 )
 
     if not statements:

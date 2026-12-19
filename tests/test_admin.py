@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from backend.app.core import security
 from backend.app.main import app
 
-
 client = TestClient(app)
 
 
@@ -23,11 +22,7 @@ def admin_headers() -> dict[str, str]:
 
     assert response.status_code == 200
 
-    return {
-        "Authorization": (
-            f"Bearer {response.json()['access_token']}"
-        )
-    }
+    return {"Authorization": (f"Bearer {response.json()['access_token']}")}
 
 
 def create_complaint() -> str:
@@ -107,9 +102,7 @@ def test_tampered_token_is_refused() -> None:
     payload, _, _signature = token.partition(".")
 
     with pytest.raises(ValueError):
-        security.decode_admin_token(
-            f"{payload}.signature-falsifiee"
-        )
+        security.decode_admin_token(f"{payload}.signature-falsifiee")
 
 
 def test_dashboard_returns_expected_sections() -> None:
@@ -133,9 +126,7 @@ def test_dashboard_returns_expected_sections() -> None:
         "clarifications",
         "low_confidence",
     }
-    assert {
-        item["label"] for item in data["answer_types"]
-    } == {
+    assert {item["label"] for item in data["answer_types"]} == {
         "Réponses générées (Groq)",
         "Réponses extractives (RAG)",
         "Clarifications",
@@ -170,9 +161,7 @@ def test_agent_can_change_complaint_status() -> None:
     data = updated.json()
 
     assert data["status"] == "en_cours"
-    assert data["admin_note"] == (
-        "Dossier transmis au service concerné."
-    )
+    assert data["admin_note"] == ("Dossier transmis au service concerné.")
     assert [event["status"] for event in data["events"]] == [
         "recue",
         "en_cours",
@@ -186,9 +175,7 @@ def test_agent_can_change_complaint_status() -> None:
         },
     ).json()
 
-    assert citizen_view["status_label"] == (
-        "En cours de traitement"
-    )
+    assert citizen_view["status_label"] == ("En cours de traitement")
 
 
 def test_invalid_status_is_rejected() -> None:
@@ -215,10 +202,7 @@ def test_search_filter_matches_reference() -> None:
 
     assert response.status_code == 200
 
-    references = [
-        item["reference"]
-        for item in response.json()["items"]
-    ]
+    references = [item["reference"] for item in response.json()["items"]]
 
     assert references == [reference]
 
@@ -251,9 +235,7 @@ def test_insights_expose_alerts_and_blind_spots() -> None:
     assert isinstance(data["blind_spots"], list)
     assert data["alerts"]
     assert all(
-        alert["level"]
-        in {"critique", "attention", "ok"}
-        for alert in data["alerts"]
+        alert["level"] in {"critique", "attention", "ok"} for alert in data["alerts"]
     )
 
 
@@ -271,12 +253,8 @@ def test_complaints_export_returns_csv() -> None:
     )
 
     assert response.status_code == 200
-    assert response.headers["content-type"].startswith(
-        "text/csv"
-    )
-    assert "reclamations-narsa.csv" in (
-        response.headers["content-disposition"]
-    )
+    assert response.headers["content-type"].startswith("text/csv")
+    assert "reclamations-narsa.csv" in (response.headers["content-disposition"])
 
     lines = response.text.strip().splitlines()
 
@@ -306,7 +284,4 @@ def test_priority_filter_narrows_the_list() -> None:
     )
 
     assert response.status_code == 200
-    assert all(
-        item["priority"] == "normale"
-        for item in response.json()["items"]
-    )
+    assert all(item["priority"] == "normale" for item in response.json()["items"])

@@ -19,7 +19,6 @@ from sqlalchemy.orm import (
 
 from backend.app.database.session import Base
 
-
 COMPLAINT_STATUSES = (
     "recue",
     "en_cours",

@@ -12,7 +12,6 @@ from typing import Any
 
 import httpx
 
-
 API_URL = "https://api.groq.com/openai/v1"
 
 

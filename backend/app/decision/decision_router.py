@@ -6,7 +6,6 @@ from backend.app.classifier.classifier_service import (
     predict_intent,
 )
 
-
 MCP_INTENTS = {
     "prise_rendez_vous",
     "visite_technique_rdv",
@@ -29,14 +28,9 @@ def select_route(
     """
     intent = classification["intent"]
     confidence = classification["confidence"]
-    needs_clarification = classification[
-        "needs_clarification"
-    ]
+    needs_clarification = classification["needs_clarification"]
 
-    if (
-        needs_clarification
-        or confidence < DEFAULT_CONFIDENCE_THRESHOLD
-    ):
+    if needs_clarification or confidence < DEFAULT_CONFIDENCE_THRESHOLD:
         return (
             "clarification",
             "La confiance du classifieur est insuffisante.",

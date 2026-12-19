@@ -16,7 +16,6 @@ from backend.app.main import app
 from backend.app.routes import ask as ask_route
 from tests.test_feedback import fake_answer
 
-
 client = TestClient(app)
 
 
@@ -116,8 +115,12 @@ def test_purge_removes_expired_conversations() -> None:
 
     with SessionLocal() as session:
         entry = ConversationLog(
-            question="ancienne", answer="ancienne", domain="permis",
-            intent="x", confidence=1.0, status="context_found",
+            question="ancienne",
+            answer="ancienne",
+            domain="permis",
+            intent="x",
+            confidence=1.0,
+            status="context_found",
             created_at=old,
         )
         session.add(entry)

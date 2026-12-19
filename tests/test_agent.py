@@ -13,7 +13,6 @@ from backend.app.rag import agent as agent_module
 from backend.app.rag.generation_service import NarsaGenerationService
 from backend.app.routes import ask as ask_module
 
-
 FINAL_TEXT = (
     "Pour obtenir un duplicata du permis :\n"
     "1. Déclarez la perte au commissariat.\n"
@@ -93,7 +92,9 @@ class FakeRag:
         name = "permis.md" if "permis" in question else "tarifs.md"
         return {
             "status": "context_found",
-            "contexts": [{"filename": name, "title": name, "content": f"Extrait {name}"}],
+            "contexts": [
+                {"filename": name, "title": name, "content": f"Extrait {name}"}
+            ],
             "sources": [{"filename": name, "title": name}],
         }
 
@@ -131,13 +132,17 @@ def patch_agent(monkeypatch):
 
 
 def test_agent_searches_several_times_then_answers(patch_agent):
-    service = patch_agent([
-        call_response("duplicata permis perte"),
-        call_response("tarif duplicata", "introuvable"),
-        text_response(),
-    ])
+    service = patch_agent(
+        [
+            call_response("duplicata permis perte"),
+            call_response("tarif duplicata", "introuvable"),
+            text_response(),
+        ]
+    )
 
-    result = agent_module.agent_answer("J'ai perdu mon permis, c'est combien ?", use_cache=False)
+    result = agent_module.agent_answer(
+        "J'ai perdu mon permis, c'est combien ?", use_cache=False
+    )
 
     assert result["generated"] is True
     assert result["status"] == "context_found"
@@ -146,14 +151,26 @@ def test_agent_searches_several_times_then_answers(patch_agent):
     assert result["agent"]["used"] is True
     assert result["agent"]["steps"] == 3
     assert [s["requete"] for s in result["agent"]["searches"]] == [
-        "duplicata permis perte", "tarif duplicata", "introuvable",
+        "duplicata permis perte",
+        "tarif duplicata",
+        "introuvable",
     ]
-    assert service.rag_service.queries == ["duplicata permis perte", "tarif duplicata", "introuvable"]
+    assert service.rag_service.queries == [
+        "duplicata permis perte",
+        "tarif duplicata",
+        "introuvable",
+    ]
     # Chaque appel d'outil est renvoyé au modèle avant l'étape suivante :
     # système + question, puis (tour du modèle + 1 résultat), (tour + 2 résultats).
     last_messages = service.client.calls[-1]["messages"]
     assert [m["role"] for m in last_messages] == [
-        "system", "user", "assistant", "tool", "assistant", "tool", "tool",
+        "system",
+        "user",
+        "assistant",
+        "tool",
+        "assistant",
+        "tool",
+        "tool",
     ]
     assert last_messages[-1]["tool_call_id"] == "call_1"
 
@@ -177,19 +194,26 @@ def test_agent_last_step_forbids_tools(patch_agent, monkeypatch):
 def test_tool_result_survives_bad_arguments():
     run = agent_module._AgentRun(service=make_service([]), top_k=3)
 
-    bad_json = {"function": {"name": "rechercher_documents", "arguments": "{pas du json"}}
+    bad_json = {
+        "function": {"name": "rechercher_documents", "arguments": "{pas du json"}
+    }
     unknown = {"function": {"name": "supprimer", "arguments": "{}"}}
 
-    assert json.loads(agent_module._tool_result(run, bad_json))["message"] == "Requête vide."
+    assert (
+        json.loads(agent_module._tool_result(run, bad_json))["message"]
+        == "Requête vide."
+    )
     assert "erreur" in json.loads(agent_module._tool_result(run, unknown))
 
 
 def test_agent_ignores_repeated_search(patch_agent):
-    service = patch_agent([
-        call_response("permis duplicata"),
-        call_response("duplicata permis"),
-        text_response(),
-    ])
+    service = patch_agent(
+        [
+            call_response("permis duplicata"),
+            call_response("duplicata permis"),
+            text_response(),
+        ]
+    )
 
     agent_module.agent_answer("Duplicata du permis ?", use_cache=False)
 
@@ -197,11 +221,13 @@ def test_agent_ignores_repeated_search(patch_agent):
 
 
 def test_agent_sends_each_document_once(patch_agent):
-    patch_agent([
-        call_response("permis duplicata"),
-        call_response("permis perte"),
-        text_response(),
-    ])
+    patch_agent(
+        [
+            call_response("permis duplicata"),
+            call_response("permis perte"),
+            text_response(),
+        ]
+    )
 
     result = agent_module.agent_answer("Duplicata du permis ?", use_cache=False)
 
@@ -218,7 +244,9 @@ def test_agent_searches_question_domain_instead_of_off_topic_rescue(
         lambda question, top_k: {
             "status": "context_found",
             "low_confidence_rescue": True,
-            "contexts": [{"filename": "panne.md", "domain": "accident", "content": "y"}],
+            "contexts": [
+                {"filename": "panne.md", "domain": "accident", "content": "y"}
+            ],
             "sources": [{"filename": "panne.md", "domain": "accident"}],
         },
     )

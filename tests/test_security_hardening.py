@@ -8,7 +8,6 @@ from backend.app.core.rate_limit import limiter
 from backend.app.main import app
 from backend.app.routes.admin import sanitize_csv_cell
 
-
 client = TestClient(app)
 
 
@@ -24,8 +23,7 @@ def test_login_is_rate_limited(rate_limiting):
     payload = {"username": "agent", "password": "mauvais"}
 
     statuses = [
-        client.post("/admin/login", json=payload).status_code
-        for _ in range(11)
+        client.post("/admin/login", json=payload).status_code for _ in range(11)
     ]
 
     assert statuses[:10] == [401] * 10
@@ -46,7 +44,7 @@ def test_rate_limit_returns_retry_after(rate_limiting):
 
 @pytest.mark.parametrize(
     "value",
-    ["=HYPERLINK(\"http://x\")", "+1+1", "-2", "@SUM(A1)", "\tx"],
+    ['=HYPERLINK("http://x")', "+1+1", "-2", "@SUM(A1)", "\tx"],
 )
 def test_csv_formula_cells_are_neutralized(value):
     assert sanitize_csv_cell(value) == "'" + value

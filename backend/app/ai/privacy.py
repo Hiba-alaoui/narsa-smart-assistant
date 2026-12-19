@@ -10,22 +10,32 @@ import unicodedata
 
 from backend.app.core.config import settings
 
-
 PRIVACY_MARKERS = (
-    "donnees personnelles", "mes donnees", "informations personnelles",
-    "vie privee", "confidentialite", "rgpd", "09-08", "cndp",
-    "supprimer mes", "effacer mes",
-    "المعطيات الشخصية", "معطياتي", "البيانات الشخصية", "بياناتي",
-    "الخصوصية", "معلوماتي الشخصية",
-    "donnees dyali", "ma3lomat dyali", "ma3loumat dyali",
+    "donnees personnelles",
+    "mes donnees",
+    "informations personnelles",
+    "vie privee",
+    "confidentialite",
+    "rgpd",
+    "09-08",
+    "cndp",
+    "supprimer mes",
+    "effacer mes",
+    "المعطيات الشخصية",
+    "معطياتي",
+    "البيانات الشخصية",
+    "بياناتي",
+    "الخصوصية",
+    "معلوماتي الشخصية",
+    "donnees dyali",
+    "ma3lomat dyali",
+    "ma3loumat dyali",
 )
 
 
 def _normalize(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text.lower())
-    return "".join(
-        char for char in decomposed if not unicodedata.combining(char)
-    )
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
 def is_privacy_question(question: str) -> bool:

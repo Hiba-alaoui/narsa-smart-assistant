@@ -13,7 +13,6 @@ from backend.app.core.config import settings
 from backend.app.core.rate_limit import rate_limit
 from backend.app.database.session import get_session
 
-
 router = APIRouter(
     prefix="/privacy",
     tags=["Données personnelles"],

@@ -11,9 +11,7 @@ def sources_for_display(
     if not technical_details_enabled:
         return []
 
-    return list(
-        response_data.get("sources", [])
-    )
+    return list(response_data.get("sources", []))
 
 
 def local_forms_for_display(
@@ -23,8 +21,7 @@ def local_forms_for_display(
     return [
         form
         for form in forms
-        if form.get("filename")
-        and not form.get("is_external", False)
+        if form.get("filename") and not form.get("is_external", False)
     ]
 
 

@@ -10,7 +10,6 @@ from backend.app.core import embeddings
 from backend.app.main import app
 from backend.app.rag import answer_cache, generation_service
 
-
 client = TestClient(app)
 
 
@@ -75,12 +74,8 @@ def test_identical_question_is_not_recomputed(
         lambda: service,
     )
 
-    first = generation_service.generate_answer(
-        "Comment récupérer mon permis perdu ?"
-    )
-    second = generation_service.generate_answer(
-        "Comment récupérer mon permis perdu ?"
-    )
+    first = generation_service.generate_answer("Comment récupérer mon permis perdu ?")
+    second = generation_service.generate_answer("Comment récupérer mon permis perdu ?")
 
     assert service.calls == 1
     assert first["cached"] is False
@@ -101,12 +96,8 @@ def test_cache_ignores_case_and_punctuation(
         lambda: service,
     )
 
-    generation_service.generate_answer(
-        "Comment payer une amende ?"
-    )
-    reused = generation_service.generate_answer(
-        "comment payer une amende"
-    )
+    generation_service.generate_answer("Comment payer une amende ?")
+    reused = generation_service.generate_answer("comment payer une amende")
 
     assert service.calls == 1
     assert reused["cached"] is True
@@ -122,9 +113,7 @@ def test_questions_with_personal_data_are_not_cached(
         lambda: service,
     )
 
-    question = (
-        "Mon numéro de dossier est 123456789, où en est-il ?"
-    )
+    question = "Mon numéro de dossier est 123456789, où en est-il ?"
 
     generation_service.generate_answer(question)
     generation_service.generate_answer(question)
@@ -156,12 +145,8 @@ def test_cache_is_invalidated_when_documents_change(
         0.0,
     )
 
-    generation_service.generate_answer(
-        "Quels documents pour la carte grise ?"
-    )
-    reused = generation_service.generate_answer(
-        "Quels documents pour la carte grise ?"
-    )
+    generation_service.generate_answer("Quels documents pour la carte grise ?")
+    reused = generation_service.generate_answer("Quels documents pour la carte grise ?")
 
     assert service.calls == 1
     assert reused["cached"] is True
@@ -222,14 +207,10 @@ def test_embedding_model_is_loaded_once() -> None:
     )
 
     classifier = get_classifier_service()
-    shared = embeddings.get_embedding_model(
-        EMBEDDING_MODEL_NAME
-    )
+    shared = embeddings.get_embedding_model(EMBEDDING_MODEL_NAME)
 
     assert classifier.embedding_model is shared
-    assert embeddings.embedding_cache_stats()[
-        "models_loaded"
-    ] == 1
+    assert embeddings.embedding_cache_stats()["models_loaded"] == 1
 
 
 def test_repeated_question_reuses_its_embedding() -> None:
@@ -286,9 +267,7 @@ def test_quota_exhaustion_skips_generation(
     Quand tous les modèles sont au repos, la réponse est
     documentaire et immédiate : plus d'appel réseau inutile.
     """
-    service = object.__new__(
-        generation_service.NarsaGenerationService
-    )
+    service = object.__new__(generation_service.NarsaGenerationService)
     service.model_name = "modele-a"
     service.model_chain = ["modele-a", "modele-b"]
     service.client = object()
@@ -302,9 +281,7 @@ def test_quota_exhaustion_skips_generation(
 
 
 def test_available_model_is_reported() -> None:
-    service = object.__new__(
-        generation_service.NarsaGenerationService
-    )
+    service = object.__new__(generation_service.NarsaGenerationService)
     service.model_name = "modele-a"
     service.model_chain = ["modele-a", "modele-b"]
     service.client = object()
@@ -317,9 +294,7 @@ def test_available_model_is_reported() -> None:
 
 
 def test_quota_error_is_recognized() -> None:
-    recognize = (
-        generation_service.NarsaGenerationService._is_quota_error
-    )
+    recognize = generation_service.NarsaGenerationService._is_quota_error
 
     assert recognize(
         RuntimeError("429 RESOURCE_EXHAUSTED"),
@@ -337,9 +312,7 @@ def test_metrics_are_present_in_the_api_response(
     monkeypatch.setattr(
         ask_route,
         "generate_answer",
-        lambda **kwargs: documentary_result(
-            kwargs["question"]
-        ),
+        lambda **kwargs: documentary_result(kwargs["question"]),
     )
 
     payload = client.post(

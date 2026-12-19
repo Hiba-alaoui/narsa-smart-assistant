@@ -10,7 +10,6 @@ from backend.app.schemas.classification import (
     ClassificationResponse,
 )
 
-
 router = APIRouter(
     prefix="/classify",
     tags=["Classification"],

@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from backend.app.analytics.service import record_feedback
 from backend.app.database.session import get_session
 
-
 router = APIRouter(
     prefix="/feedback",
     tags=["Assistant RAG"],
@@ -52,8 +51,5 @@ def submit_feedback(
 
     return FeedbackResponse(
         recorded=True,
-        message=(
-            "Merci pour votre retour, il nous aide à améliorer "
-            "l'assistant."
-        ),
+        message=("Merci pour votre retour, il nous aide à améliorer " "l'assistant."),
     )

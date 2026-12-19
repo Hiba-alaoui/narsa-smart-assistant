@@ -8,7 +8,6 @@ from backend.app.schemas.complaints import (
     COMPLAINT_CATEGORY_LABELS,
 )
 
-
 PRIORITY_LABELS = {
     "urgente": "Urgente",
     "haute": "Haute",
@@ -68,9 +67,7 @@ def normalize(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower())
 
     without_accents = "".join(
-        character
-        for character in decomposed
-        if unicodedata.category(character) != "Mn"
+        character for character in decomposed if unicodedata.category(character) != "Mn"
     )
 
     return " ".join(without_accents.split())
@@ -89,11 +86,7 @@ def detect_priority(
     normalized = normalize(text)
     reasons: list[str] = []
 
-    urgent_hits = [
-        marker
-        for marker in URGENT_MARKERS
-        if marker in normalized
-    ]
+    urgent_hits = [marker for marker in URGENT_MARKERS if marker in normalized]
 
     if urgent_hits or domain == "accident":
         if urgent_hits:
@@ -102,27 +95,16 @@ def detect_priority(
                 + ", ".join(sorted(set(urgent_hits))[:3])
             )
         else:
-            reasons.append(
-                "Réclamation rattachée au domaine des accidents"
-            )
+            reasons.append("Réclamation rattachée au domaine des accidents")
 
         return "urgente", reasons
 
-    high_hits = [
-        marker
-        for marker in HIGH_PRIORITY_MARKERS
-        if marker in normalized
-    ]
-    deadline_hits = [
-        marker
-        for marker in DEADLINE_MARKERS
-        if marker in normalized
-    ]
+    high_hits = [marker for marker in HIGH_PRIORITY_MARKERS if marker in normalized]
+    deadline_hits = [marker for marker in DEADLINE_MARKERS if marker in normalized]
 
     if high_hits:
         reasons.append(
-            "Dossier en attente ou relancé : "
-            + ", ".join(sorted(set(high_hits))[:3])
+            "Dossier en attente ou relancé : " + ", ".join(sorted(set(high_hits))[:3])
         )
 
     if deadline_hits:
@@ -153,23 +135,13 @@ def analyze_complaint_text(
     Assemble le pré-diagnostic d'une réclamation : catégorie
     proposée, priorité estimée et intention détectée.
     """
-    domain = (
-        (classification or {}).get("domain")
-        if classification
-        else None
-    )
-    confidence = float(
-        (classification or {}).get("confidence", 0.0)
-    )
+    domain = (classification or {}).get("domain") if classification else None
+    confidence = float((classification or {}).get("confidence", 0.0))
 
     # Une classification incertaine ne doit pas imposer une
     # catégorie : l'agent et le citoyen gardent la main.
     reliable = confidence >= 0.60
-    category = (
-        category_from_domain(domain)
-        if reliable
-        else "autre"
-    )
+    category = category_from_domain(domain) if reliable else "autre"
 
     priority, reasons = detect_priority(
         text=text,
@@ -181,11 +153,7 @@ def analyze_complaint_text(
         "category_label": COMPLAINT_CATEGORY_LABELS[category],
         "category_confidence": round(confidence, 2),
         "category_is_reliable": reliable,
-        "detected_intent": (
-            (classification or {}).get("intent")
-            if reliable
-            else None
-        ),
+        "detected_intent": ((classification or {}).get("intent") if reliable else None),
         "priority": priority,
         "priority_label": PRIORITY_LABELS[priority],
         "priority_reasons": reasons,

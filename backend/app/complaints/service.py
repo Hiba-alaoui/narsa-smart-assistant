@@ -7,18 +7,17 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from backend.app.complaints.triage import PRIORITY_LABELS
 from backend.app.database.models import (
     COMPLAINT_STATUS_LABELS,
     Complaint,
     ComplaintEvent,
     utc_now,
 )
-from backend.app.complaints.triage import PRIORITY_LABELS
 from backend.app.schemas.complaints import (
     COMPLAINT_CATEGORY_LABELS,
     ComplaintCreateRequest,
 )
-
 
 REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -31,24 +30,17 @@ def generate_reference(
     year = (now or datetime.now(timezone.utc)).year
 
     for _ in range(20):
-        suffix = "".join(
-            secrets.choice(REFERENCE_ALPHABET)
-            for _ in range(6)
-        )
+        suffix = "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(6))
         reference = f"NARSA-{year}-{suffix}"
 
         exists = session.scalar(
-            select(Complaint.id).where(
-                Complaint.reference == reference
-            )
+            select(Complaint.id).where(Complaint.reference == reference)
         )
 
         if not exists:
             return reference
 
-    raise RuntimeError(
-        "Impossible de générer une référence unique."
-    )
+    raise RuntimeError("Impossible de générer une référence unique.")
 
 
 def create_complaint(
@@ -65,9 +57,7 @@ def create_complaint(
         full_name=payload.full_name,
         email=str(payload.email).strip().lower(),
         phone=(payload.phone or "").strip() or None,
-        national_id=(
-            (payload.national_id or "").strip() or None
-        ),
+        national_id=((payload.national_id or "").strip() or None),
         city=(payload.city or "").strip() or None,
         category=payload.category,
         subject=payload.subject,
@@ -80,9 +70,7 @@ def create_complaint(
     note = "Réclamation reçue et enregistrée dans la plateforme."
 
     if priority != "normale":
-        reasons = "; ".join(
-            triage.get("priority_reasons") or []
-        )
+        reasons = "; ".join(triage.get("priority_reasons") or [])
         note += (
             " Priorité estimée automatiquement : "
             f"{PRIORITY_LABELS.get(priority, priority).lower()}"
@@ -118,16 +106,12 @@ def get_complaint_by_reference(
     statement = (
         select(Complaint)
         .options(selectinload(Complaint.events))
-        .where(
-            Complaint.reference
-            == reference.strip().upper()
-        )
+        .where(Complaint.reference == reference.strip().upper())
     )
 
     if email:
         statement = statement.where(
-            func.lower(Complaint.email)
-            == email.strip().lower()
+            func.lower(Complaint.email) == email.strip().lower()
         )
 
     return session.scalar(statement)
@@ -163,24 +147,18 @@ def list_complaints(
             | func.lower(Complaint.subject).like(pattern)
         )
 
-    count_statement = select(
-        func.count(Complaint.id)
-    )
+    count_statement = select(func.count(Complaint.id))
     list_statement = select(Complaint)
 
     for condition in filters:
         count_statement = count_statement.where(condition)
         list_statement = list_statement.where(condition)
 
-    total = int(
-        session.scalar(count_statement) or 0
-    )
+    total = int(session.scalar(count_statement) or 0)
 
     items = list(
         session.scalars(
-            list_statement.order_by(
-                Complaint.created_at.desc()
-            )
+            list_statement.order_by(Complaint.created_at.desc())
             .limit(max(1, min(limit, 200)))
             .offset(max(0, offset))
         )

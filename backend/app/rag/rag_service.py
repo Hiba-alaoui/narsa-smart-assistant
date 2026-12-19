@@ -8,7 +8,6 @@ from backend.app.classifier.classifier_service import (
 )
 from backend.app.rag.retriever import NarsaRetriever
 
-
 DEFAULT_CLARIFICATION_THRESHOLD = 0.60
 DEFAULT_MINIMUM_SIMILARITY_SCORE = 0.30
 DEFAULT_TOP_K = 3
@@ -48,24 +47,20 @@ INTENT_QUERY_HINTS: dict[str, str] = {
         "remplacement du permis perte ou vol"
     ),
     "permis_renouvellement": (
-        " renouvellement permis de conduire expiration "
-        "documents nécessaires dossier"
+        " renouvellement permis de conduire expiration " "documents nécessaires dossier"
     ),
     "permis_expire": (
-        " permis expiré renouvellement durée de validité "
-        "documents nécessaires"
+        " permis expiré renouvellement durée de validité " "documents nécessaires"
     ),
     "permis_deteriore": (
-        " permis détérioré remplacement renouvellement "
-        "documents nécessaires"
+        " permis détérioré remplacement renouvellement " "documents nécessaires"
     ),
     "paiement_amende": (
         " paiement amende montant délai mode de paiement "
         "amende transactionnelle forfaitaire"
     ),
     "infraction_vitesse": (
-        " excès de vitesse amende retrait de points "
-        "délais et modes de paiement"
+        " excès de vitesse amende retrait de points " "délais et modes de paiement"
     ),
     "solde_points": (
         " consultation solde de points permis de conduire "
@@ -84,8 +79,7 @@ INTENT_QUERY_HINTS: dict[str, str] = {
         "constat assurance témoins"
     ),
     "visite_technique_rdv": (
-        " prise de rendez-vous visite technique "
-        "choisir centre date heure"
+        " prise de rendez-vous visite technique " "choisir centre date heure"
     ),
     "visite_technique_documents": (
         " documents nécessaires visite technique "
@@ -100,32 +94,20 @@ INTENT_QUERY_HINTS: dict[str, str] = {
         "déclaration de vente dossier carte grise"
     ),
     "conseils_telephone": (
-        " téléphone au volant distraction dangers "
-        "conseils de prévention"
+        " téléphone au volant distraction dangers " "conseils de prévention"
     ),
     "conseils_ceinture": (
-        " ceinture de sécurité port obligatoire "
-        "utilisation correcte prévention"
+        " ceinture de sécurité port obligatoire " "utilisation correcte prévention"
     ),
     "conseils_casque": (
-        " casque moto deux roues protection "
-        "choix et port du casque"
+        " casque moto deux roues protection " "choix et port du casque"
     ),
-    "conseils_fatigue": (
-        " fatigue somnolence au volant signes "
-        "pauses prévention"
-    ),
-    "contact_narsa": (
-        " coordonnées NARSA adresse téléphone email contact"
-    ),
+    "conseils_fatigue": (" fatigue somnolence au volant signes " "pauses prévention"),
+    "contact_narsa": (" coordonnées NARSA adresse téléphone email contact"),
     "reclamation_narsa": (
-        " réclamation administrative NARSA portail Chikaya "
-        "suivi réclamation"
+        " réclamation administrative NARSA portail Chikaya " "suivi réclamation"
     ),
-    "suivi_demande": (
-        " suivi dossier NARSA numéro de dossier "
-        "statut de la demande"
-    ),
+    "suivi_demande": (" suivi dossier NARSA numéro de dossier " "statut de la demande"),
 }
 
 
@@ -151,8 +133,7 @@ DOMAIN_COVERAGE: dict[str, tuple[str, ...]] = {
     ),
     "visite_technique": (
         "prise de rendez-vous pour le contrôle technique",
-        "procès-verbal de contrôle technique exigé "
-        "lors d’une mutation",
+        "procès-verbal de contrôle technique exigé " "lors d’une mutation",
     ),
     "infractions": (
         "paiement d’une amende",
@@ -184,9 +165,7 @@ def format_coverage(domain: str) -> str:
     if not subjects:
         return ""
 
-    lines = "\n".join(
-        f"- {subject} ;" for subject in subjects[:-1]
-    )
+    lines = "\n".join(f"- {subject} ;" for subject in subjects[:-1])
 
     if lines:
         lines += f"\n- {subjects[-1]}."
@@ -203,12 +182,8 @@ class NarsaRAGService:
 
     def __init__(
         self,
-        clarification_threshold: float = (
-            DEFAULT_CLARIFICATION_THRESHOLD
-        ),
-        minimum_similarity_score: float = (
-            DEFAULT_MINIMUM_SIMILARITY_SCORE
-        ),
+        clarification_threshold: float = (DEFAULT_CLARIFICATION_THRESHOLD),
+        minimum_similarity_score: float = (DEFAULT_MINIMUM_SIMILARITY_SCORE),
     ) -> None:
         self.clarification_threshold = clarification_threshold
         self.minimum_similarity_score = minimum_similarity_score
@@ -230,15 +205,11 @@ class NarsaRAGService:
             text=question,
             top_k=3,
         )
-        classification_time_ms = self._elapsed_ms(
-            classification_started_at
-        )
+        classification_time_ms = self._elapsed_ms(classification_started_at)
 
         domain = classification["domain"]
         intent = classification["intent"]
-        confidence = float(
-            classification["confidence"]
-        )
+        confidence = float(classification["confidence"])
 
         needs_clarification = (
             classification["needs_clarification"]
@@ -256,16 +227,12 @@ class NarsaRAGService:
                 classification=classification,
                 top_k=top_k,
             )
-            retrieval_time_ms = self._elapsed_ms(
-                retrieval_started_at
-            )
+            retrieval_time_ms = self._elapsed_ms(retrieval_started_at)
 
             if rescued is not None:
                 return {
                     **rescued,
-                    "classification_time_ms": (
-                        classification_time_ms
-                    ),
+                    "classification_time_ms": (classification_time_ms),
                     "retrieval_time_ms": retrieval_time_ms,
                 }
 
@@ -276,15 +243,12 @@ class NarsaRAGService:
 
             return {
                 **result,
-                "classification_time_ms": (
-                    classification_time_ms
-                ),
+                "classification_time_ms": (classification_time_ms),
                 "retrieval_time_ms": retrieval_time_ms,
             }
 
         needs_case_selection = (
-            intent == "carte_grise_demande"
-            and not self._contains_case_marker(question)
+            intent == "carte_grise_demande" and not self._contains_case_marker(question)
         )
 
         if needs_case_selection:
@@ -321,22 +285,16 @@ class NarsaRAGService:
             original_query=question,
         )
 
-        retrieval_time_ms = self._elapsed_ms(
-            retrieval_started_at
-        )
+        retrieval_time_ms = self._elapsed_ms(retrieval_started_at)
 
         intent_matched_chunks = [
-            chunk
-            for chunk in retrieved_chunks
-            if chunk.get("intent_match")
+            chunk for chunk in retrieved_chunks if chunk.get("intent_match")
         ]
 
         if intent_matched_chunks:
             retrieved_chunks = intent_matched_chunks
 
-        relevant_chunks = self._filter_chunks(
-            chunks=retrieved_chunks
-        )
+        relevant_chunks = self._filter_chunks(chunks=retrieved_chunks)
 
         if not relevant_chunks:
             result = self._build_no_context_response(
@@ -348,15 +306,11 @@ class NarsaRAGService:
 
             return {
                 **result,
-                "classification_time_ms": (
-                    classification_time_ms
-                ),
+                "classification_time_ms": (classification_time_ms),
                 "retrieval_time_ms": retrieval_time_ms,
             }
 
-        sources = self._build_sources(
-            chunks=relevant_chunks
-        )
+        sources = self._build_sources(chunks=relevant_chunks)
 
         return {
             "question": question,
@@ -367,15 +321,12 @@ class NarsaRAGService:
             "confidence": confidence,
             "needs_clarification": False,
             "message": (
-                f"{len(relevant_chunks)} extrait(s) "
-                "pertinent(s) ont été trouvés."
+                f"{len(relevant_chunks)} extrait(s) " "pertinent(s) ont été trouvés."
             ),
             "classification": classification,
             "contexts": relevant_chunks,
             "sources": sources,
-            "classification_time_ms": (
-                classification_time_ms
-            ),
+            "classification_time_ms": (classification_time_ms),
             "retrieval_time_ms": retrieval_time_ms,
         }
 
@@ -392,29 +343,18 @@ class NarsaRAGService:
     def _contains_case_marker(
         question: str,
     ) -> bool:
-        normalized = NarsaRetriever.normalize_for_matching(
-            question
-        )
-        return any(
-            marker in normalized
-            for marker in CARTE_GRISE_CASE_MARKERS
-        )
+        normalized = NarsaRetriever.normalize_for_matching(question)
+        return any(marker in normalized for marker in CARTE_GRISE_CASE_MARKERS)
 
     @staticmethod
     def _validate_question(question: str) -> str:
         if not isinstance(question, str):
-            raise TypeError(
-                "La question doit être une chaîne de caractères."
-            )
+            raise TypeError("La question doit être une chaîne de caractères.")
 
-        normalized_question = " ".join(
-            question.strip().split()
-        )
+        normalized_question = " ".join(question.strip().split())
 
         if not normalized_question:
-            raise ValueError(
-                "La question ne peut pas être vide."
-            )
+            raise ValueError("La question ne peut pas être vide.")
 
         return normalized_question
 
@@ -444,10 +384,7 @@ class NarsaRAGService:
                 )
             )
 
-            if (
-                similarity_score
-                >= self.minimum_similarity_score
-            ):
+            if similarity_score >= self.minimum_similarity_score:
                 relevant_chunks.append(chunk)
 
         return relevant_chunks
@@ -500,15 +437,11 @@ class NarsaRAGService:
             "intent": classification["intent"],
             "confidence": classification["confidence"],
             "needs_clarification": False,
-            "message": self._build_no_context_message(
-                classification["domain"]
-            ),
+            "message": self._build_no_context_message(classification["domain"]),
             "classification": classification,
             "contexts": [],
             "sources": [],
-            "retrieved_chunks_before_filter": (
-                retrieved_chunks
-            ),
+            "retrieved_chunks_before_filter": (retrieved_chunks),
         }
 
     def _rescue_low_confidence_question(
@@ -552,10 +485,7 @@ class NarsaRAGService:
             return None
 
         best_chunk = relevant_chunks[0]
-        domain = (
-            best_chunk.get("domain")
-            or classification["domain"]
-        )
+        domain = best_chunk.get("domain") or classification["domain"]
 
         return {
             "question": question,
@@ -573,9 +503,7 @@ class NarsaRAGService:
             ),
             "classification": classification,
             "contexts": relevant_chunks,
-            "sources": self._build_sources(
-                chunks=relevant_chunks
-            ),
+            "sources": self._build_sources(chunks=relevant_chunks),
         }
 
     @staticmethod
@@ -595,8 +523,7 @@ class NarsaRAGService:
 
         if coverage:
             message += (
-                "\n\nSur ce sujet, je peux vous renseigner "
-                f"sur :\n\n{coverage}"
+                "\n\nSur ce sujet, je peux vous renseigner " f"sur :\n\n{coverage}"
             )
 
         return f"{message}\n\n{NARSA_CONTACT_HINT}"
@@ -627,23 +554,15 @@ class NarsaRAGService:
             if source_key not in unique_sources:
                 unique_sources[source_key] = {
                     "title": chunk.get("title"),
-                    "filename": chunk.get(
-                        "filename"
-                    ),
-                    "relative_path": chunk.get(
-                        "relative_path"
-                    ),
+                    "filename": chunk.get("filename"),
+                    "relative_path": chunk.get("relative_path"),
                     "domain": chunk.get("domain"),
-                    "best_similarity_score": (
-                        similarity_score
-                    ),
+                    "best_similarity_score": (similarity_score),
                 }
 
             else:
                 current_score = float(
-                    unique_sources[source_key][
-                        "best_similarity_score"
-                    ]
+                    unique_sources[source_key]["best_similarity_score"]
                 )
 
                 if similarity_score > current_score:
@@ -651,14 +570,10 @@ class NarsaRAGService:
                         "best_similarity_score"
                     ] = similarity_score
 
-        sources = list(
-            unique_sources.values()
-        )
+        sources = list(unique_sources.values())
 
         sources.sort(
-            key=lambda source: source[
-                "best_similarity_score"
-            ],
+            key=lambda source: source["best_similarity_score"],
             reverse=True,
         )
 
@@ -691,22 +606,10 @@ def search_contexts(
 
 if __name__ == "__main__":
     test_questions = [
-        (
-            "Quels documents faut-il pour remplacer "
-            "un permis de conduire perdu ?"
-        ),
-        (
-            "Comment payer une amende pour excès "
-            "de vitesse ?"
-        ),
-        (
-            "Que dois-je faire si je suis témoin "
-            "d’un accident avec un blessé ?"
-        ),
-        (
-            "Comment prendre rendez-vous pour une "
-            "visite technique ?"
-        ),
+        ("Quels documents faut-il pour remplacer " "un permis de conduire perdu ?"),
+        ("Comment payer une amende pour excès " "de vitesse ?"),
+        ("Que dois-je faire si je suis témoin " "d’un accident avec un blessé ?"),
+        ("Comment prendre rendez-vous pour une " "visite technique ?"),
         "day3 lia permis chno ndir",
     ]
 
@@ -722,60 +625,29 @@ if __name__ == "__main__":
                 top_k=3,
             )
 
-            print(
-                f"STATUT : {result['status']}"
-            )
-            print(
-                f"DOMAINE : {result['domain']}"
-            )
-            print(
-                f"INTENTION : {result['intent']}"
-            )
-            print(
-                f"CONFIANCE : {result['confidence']}"
-            )
-            print(
-                f"MESSAGE : {result['message']}"
-            )
+            print(f"STATUT : {result['status']}")
+            print(f"DOMAINE : {result['domain']}")
+            print(f"INTENTION : {result['intent']}")
+            print(f"CONFIANCE : {result['confidence']}")
+            print(f"MESSAGE : {result['message']}")
 
             if result.get("retrieval_query"):
-                print(
-                    "REQUÊTE DE RECHERCHE : "
-                    f"{result['retrieval_query']}"
-                )
+                print("REQUÊTE DE RECHERCHE : " f"{result['retrieval_query']}")
 
             if result["contexts"]:
                 print("\nCONTEXTES TROUVÉS :")
 
                 for context in result["contexts"]:
                     print("\n" + "-" * 70)
+                    print(f"Rang : {context['rank']}")
+                    print(f"Fichier : " f"{context['filename']}")
                     print(
-                        f"Rang : {context['rank']}"
+                        f"Intention correspondante : " f"{context.get('intent_match')}"
                     )
-                    print(
-                        f"Fichier : "
-                        f"{context['filename']}"
-                    )
-                    print(
-                        f"Intention correspondante : "
-                        f"{context.get('intent_match')}"
-                    )
-                    print(
-                        f"Score sémantique : "
-                        f"{context.get('semantic_score')}"
-                    )
-                    print(
-                        f"Bonus intention : "
-                        f"{context.get('intent_boost')}"
-                    )
-                    print(
-                        f"Score final : "
-                        f"{context['similarity_score']}"
-                    )
-                    print(
-                        f"Titre : "
-                        f"{context['title']}"
-                    )
+                    print(f"Score sémantique : " f"{context.get('semantic_score')}")
+                    print(f"Bonus intention : " f"{context.get('intent_boost')}")
+                    print(f"Score final : " f"{context['similarity_score']}")
+                    print(f"Titre : " f"{context['title']}")
 
             if result["sources"]:
                 print("\nSOURCES :")
@@ -787,7 +659,4 @@ if __name__ == "__main__":
                     )
 
         except Exception as error:
-            print(
-                f"ERREUR : "
-                f"{type(error).__name__}: {error}"
-            )
+            print(f"ERREUR : " f"{type(error).__name__}: {error}")

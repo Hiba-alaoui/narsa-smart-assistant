@@ -12,7 +12,6 @@ from backend.app.core.embeddings import (
     get_embedding_model,
 )
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MODELS_DIR = PROJECT_ROOT / "backend" / "models"
 
@@ -50,9 +49,7 @@ class IntentClassifierService:
 
         # Modèle partagé avec le retriever RAG : il n'est chargé
         # qu'une seule fois pour l'ensemble de l'application.
-        self.embedding_model = get_embedding_model(
-            self.model_name
-        )
+        self.embedding_model = get_embedding_model(self.model_name)
 
         print("Service de classification chargé.")
         print(
@@ -69,21 +66,13 @@ class IntentClassifierService:
             MODEL_NAME_PATH,
         ]
 
-        missing_files = [
-            path
-            for path in required_files
-            if not path.exists()
-        ]
+        missing_files = [path for path in required_files if not path.exists()]
 
         if missing_files:
-            formatted = "\n".join(
-                str(path)
-                for path in missing_files
-            )
+            formatted = "\n".join(str(path) for path in missing_files)
 
             raise FileNotFoundError(
-                "Fichiers de modèle introuvables :\n"
-                f"{formatted}"
+                "Fichiers de modèle introuvables :\n" f"{formatted}"
             )
 
     @staticmethod
@@ -95,16 +84,12 @@ class IntentClassifierService:
         Elle nettoie uniquement les espaces inutiles.
         """
         if not isinstance(text, str):
-            raise TypeError(
-                "Le texte doit être une chaîne de caractères."
-            )
+            raise TypeError("Le texte doit être une chaîne de caractères.")
 
         normalized = " ".join(text.strip().split())
 
         if not normalized:
-            raise ValueError(
-                "Le texte ne peut pas être vide."
-            )
+            raise ValueError("Le texte ne peut pas être vide.")
 
         return normalized
 
@@ -124,28 +109,16 @@ class IntentClassifierService:
             model=self.embedding_model,
         ).reshape(1, -1)
 
-        probabilities = self.classifier.predict_proba(
-            embedding
-        )[0]
+        probabilities = self.classifier.predict_proba(embedding)[0]
 
-        sorted_indices = np.argsort(
-            probabilities
-        )[::-1]
+        sorted_indices = np.argsort(probabilities)[::-1]
 
         best_index = int(sorted_indices[0])
-        best_confidence = float(
-            probabilities[best_index]
-        )
+        best_confidence = float(probabilities[best_index])
 
-        predicted_intent = (
-            self.label_encoder.inverse_transform(
-                [best_index]
-            )[0]
-        )
+        predicted_intent = self.label_encoder.inverse_transform([best_index])[0]
 
-        predicted_domain = self.intent_to_domain[
-            predicted_intent
-        ]
+        predicted_domain = self.intent_to_domain[predicted_intent]
 
         top_k = max(
             1,
@@ -158,9 +131,7 @@ class IntentClassifierService:
         alternatives = []
 
         for index in sorted_indices[:top_k]:
-            intent = self.label_encoder.inverse_transform(
-                [int(index)]
-            )[0]
+            intent = self.label_encoder.inverse_transform([int(index)])[0]
 
             alternatives.append(
                 {
@@ -173,10 +144,7 @@ class IntentClassifierService:
                 }
             )
 
-        needs_clarification = (
-            best_confidence
-            < self.confidence_threshold
-        )
+        needs_clarification = best_confidence < self.confidence_threshold
 
         return {
             "text": text,
@@ -187,12 +155,8 @@ class IntentClassifierService:
                 best_confidence,
                 4,
             ),
-            "confidence_threshold": (
-                self.confidence_threshold
-            ),
-            "needs_clarification": (
-                needs_clarification
-            ),
+            "confidence_threshold": (self.confidence_threshold),
+            "needs_clarification": (needs_clarification),
             "alternatives": alternatives,
         }
 

@@ -53,11 +53,7 @@ def _configure_logging() -> None:
 
     if not logger.handlers:
         handler = logging.StreamHandler()
-        handler.setFormatter(
-            logging.Formatter(
-                "%(levelname)s [%(name)s] %(message)s"
-            )
-        )
+        handler.setFormatter(logging.Formatter("%(levelname)s [%(name)s] %(message)s"))
         logger.addHandler(handler)
 
     logger.setLevel(logging.INFO)
@@ -205,12 +201,7 @@ def public_stats() -> dict[str, object]:
         ensure_database()
 
         with SessionLocal() as session:
-            complaints = int(
-                session.scalar(
-                    select(func.count(Complaint.id))
-                )
-                or 0
-            )
+            complaints = int(session.scalar(select(func.count(Complaint.id))) or 0)
             treated = int(
                 session.scalar(
                     select(func.count(Complaint.id)).where(
@@ -220,18 +211,12 @@ def public_stats() -> dict[str, object]:
                 or 0
             )
             conversations = int(
-                session.scalar(
-                    select(func.count(ConversationLog.id))
-                )
-                or 0
+                session.scalar(select(func.count(ConversationLog.id))) or 0
             )
             sourced = int(
                 session.scalar(
-                    select(
-                        func.count(ConversationLog.id)
-                    ).where(
-                        ConversationLog.status
-                        == "context_found"
+                    select(func.count(ConversationLog.id)).where(
+                        ConversationLog.status == "context_found"
                     )
                 )
                 or 0
@@ -253,11 +238,7 @@ def public_stats() -> dict[str, object]:
         "complaints": complaints,
         "complaints_treated": treated,
         "conversations": conversations,
-        "sourced_rate": (
-            round(sourced / conversations * 100)
-            if conversations
-            else 0
-        ),
+        "sourced_rate": (round(sourced / conversations * 100) if conversations else 0),
     }
 
 
@@ -283,18 +264,13 @@ class RevalidatedStaticFiles(StaticFiles):
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
 
-        if path in ("", ".", "index.html") or path.endswith(
-            (".html", ".js", ".css")
-        ):
+        if path in ("", ".", "index.html") or path.endswith((".html", ".js", ".css")):
             response.headers["Cache-Control"] = "no-cache"
 
         return response
 
 
-if (
-    settings.serve_frontend
-    and settings.frontend_dir.is_dir()
-):
+if settings.serve_frontend and settings.frontend_dir.is_dir():
     # Interface web servie directement par l'API.
     # Monté en dernier pour ne pas masquer les routes.
     app.mount(

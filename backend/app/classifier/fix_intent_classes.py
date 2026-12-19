@@ -5,7 +5,6 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DATA_DIR = PROJECT_ROOT / "backend" / "data"
@@ -78,25 +77,20 @@ APPOINTMENT_TEMPLATES = [
 def validate_source_files() -> None:
     """Vérifie que les sauvegardes d'origine existent."""
     missing_files = [
-        path
-        for path in [ORIGINAL_TRAIN_PATH, ORIGINAL_TEST_PATH]
-        if not path.exists()
+        path for path in [ORIGINAL_TRAIN_PATH, ORIGINAL_TEST_PATH] if not path.exists()
     ]
 
     if missing_files:
         formatted_paths = "\n".join(str(path) for path in missing_files)
         raise FileNotFoundError(
-            "Les sauvegardes d'origine sont introuvables :\n"
-            f"{formatted_paths}"
+            "Les sauvegardes d'origine sont introuvables :\n" f"{formatted_paths}"
         )
 
 
 def create_appointment_examples(start_id: int) -> pd.DataFrame:
     """Crée 50 nouveaux exemples pour l'intention de rendez-vous."""
     if len(APPOINTMENT_TEMPLATES) != 50:
-        raise ValueError(
-            "La liste doit contenir exactement 50 phrases."
-        )
+        raise ValueError("La liste doit contenir exactement 50 phrases.")
 
     return pd.DataFrame(
         {
@@ -125,9 +119,7 @@ def main() -> None:
         full_dataset["intent"].nunique(),
     )
 
-    removed_count = int(
-        (full_dataset["intent"] == REMOVED_INTENT).sum()
-    )
+    removed_count = int((full_dataset["intent"] == REMOVED_INTENT).sum())
 
     print(
         f"Exemples à supprimer pour {REMOVED_INTENT} :",
@@ -135,9 +127,7 @@ def main() -> None:
     )
 
     # Supprimer la classe non retenue.
-    corrected_dataset = full_dataset[
-        full_dataset["intent"] != REMOVED_INTENT
-    ].copy()
+    corrected_dataset = full_dataset[full_dataset["intent"] != REMOVED_INTENT].copy()
 
     # Créer 50 exemples supplémentaires pour la classe retenue.
     max_existing_id = pd.to_numeric(
@@ -162,9 +152,7 @@ def main() -> None:
     duplicated_texts = corrected_dataset["text"].duplicated().sum()
 
     if duplicated_texts:
-        raise ValueError(
-            f"{duplicated_texts} doublons de texte ont été détectés."
-        )
+        raise ValueError(f"{duplicated_texts} doublons de texte ont été détectés.")
 
     class_counts = corrected_dataset["intent"].value_counts()
 
@@ -190,18 +178,14 @@ def main() -> None:
 
     if corrected_dataset["intent"].nunique() != 60:
         raise ValueError(
-            "Le dataset final devrait contenir exactement "
-            "60 intentions."
+            "Le dataset final devrait contenir exactement " "60 intentions."
         )
 
     if class_counts.min() != 250 or class_counts.max() != 250:
-        problematic_classes = class_counts[
-            class_counts != 250
-        ]
+        problematic_classes = class_counts[class_counts != 250]
 
         raise ValueError(
-            "Certaines intentions n'ont pas 250 exemples :\n"
-            f"{problematic_classes}"
+            "Certaines intentions n'ont pas 250 exemples :\n" f"{problematic_classes}"
         )
 
     # Nouvelle séparation stratifiée 80/20.
@@ -248,13 +232,9 @@ def main() -> None:
         f"{test_counts.min()} à {test_counts.max()}",
     )
 
-    train_only = sorted(
-        set(new_train["intent"]) - set(new_test["intent"])
-    )
+    train_only = sorted(set(new_train["intent"]) - set(new_test["intent"]))
 
-    test_only = sorted(
-        set(new_test["intent"]) - set(new_train["intent"])
-    )
+    test_only = sorted(set(new_test["intent"]) - set(new_train["intent"]))
 
     print("Intentions uniquement dans train :", train_only)
     print("Intentions uniquement dans test :", test_only)

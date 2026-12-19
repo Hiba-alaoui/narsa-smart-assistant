@@ -12,7 +12,6 @@ from backend.app.database.models import (
     ConversationLog,
 )
 
-
 # Deux questions sont considérées comme portant sur le même
 # sujet au-delà de ce niveau de similarité cosinus.
 SIMILARITY_THRESHOLD = 0.72
@@ -91,10 +90,7 @@ def _cluster_questions(
         for cluster_index, centroid in enumerate(centroids):
             similarity = float(np.dot(embedding, centroid))
 
-            if (
-                similarity > best_similarity
-                and similarity >= SIMILARITY_THRESHOLD
-            ):
+            if similarity > best_similarity and similarity >= SIMILARITY_THRESHOLD:
                 best_similarity = similarity
                 best_cluster = cluster_index
 
@@ -145,22 +141,14 @@ def build_blind_spots(
             key=lambda log: len(log.question),
         )
 
-        domains = sorted(
-            {
-                log.domain
-                for log in members
-                if log.domain
-            }
-        )
+        domains = sorted({log.domain for log in members if log.domain})
 
         themes.append(
             {
                 "question": representative.question,
                 "occurrences": len(members),
                 "domains": domains,
-                "last_seen": max(
-                    log.created_at for log in members
-                ),
+                "last_seen": max(log.created_at for log in members),
                 "examples": [
                     log.question
                     for log in members[:3]
@@ -201,11 +189,7 @@ def build_alerts(
             session.scalar(
                 select(func.count(ConversationLog.id))
                 .where(ConversationLog.created_at >= since)
-                .where(
-                    ConversationLog.needs_clarification.is_(
-                        True
-                    )
-                )
+                .where(ConversationLog.needs_clarification.is_(True))
             )
             or 0
         )
@@ -214,19 +198,14 @@ def build_alerts(
             session.scalar(
                 select(func.count(ConversationLog.id))
                 .where(ConversationLog.created_at >= since)
-                .where(
-                    ConversationLog.status
-                    == "no_context_found"
-                )
+                .where(ConversationLog.status == "no_context_found")
             )
             or 0
         )
 
         average_confidence = float(
             session.scalar(
-                select(
-                    func.avg(ConversationLog.confidence)
-                ).where(
+                select(func.avg(ConversationLog.confidence)).where(
                     ConversationLog.created_at >= since
                 )
             )
@@ -277,9 +256,7 @@ def build_alerts(
                 }
             )
 
-    stale_threshold = datetime.now(timezone.utc) - timedelta(
-        days=STALE_COMPLAINT_DAYS
-    )
+    stale_threshold = datetime.now(timezone.utc) - timedelta(days=STALE_COMPLAINT_DAYS)
 
     stale_complaints = int(
         session.scalar(
@@ -330,8 +307,7 @@ def build_alerts(
                 "level": "ok",
                 "title": "Aucune anomalie détectée",
                 "detail": (
-                    "Les indicateurs de la période sont dans "
-                    "les valeurs attendues."
+                    "Les indicateurs de la période sont dans " "les valeurs attendues."
                 ),
             }
         )

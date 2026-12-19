@@ -16,7 +16,6 @@ from sklearn.metrics import (
     recall_score,
 )
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 TEST_PATH = PROJECT_ROOT / "backend" / "data" / "test.csv"
@@ -31,29 +30,17 @@ INTENT_DOMAIN_PATH = MODELS_DIR / "intent_to_domain.json"
 TEST_EMBEDDINGS_PATH = MODELS_DIR / "test_embeddings.npy"
 
 SUMMARY_PATH = RESULTS_DIR / "classifier_evaluation_summary.json"
-CLASSIFICATION_REPORT_PATH = (
-    RESULTS_DIR / "classification_report.csv"
-)
+CLASSIFICATION_REPORT_PATH = RESULTS_DIR / "classification_report.csv"
 ERRORS_PATH = RESULTS_DIR / "classification_errors.csv"
 PREDICTIONS_PATH = RESULTS_DIR / "test_predictions.csv"
 TOP_CONFUSIONS_PATH = RESULTS_DIR / "top_confusions.csv"
 DOMAIN_METRICS_PATH = RESULTS_DIR / "domain_metrics.csv"
-CONFIDENCE_ANALYSIS_PATH = (
-    RESULTS_DIR / "confidence_analysis.csv"
-)
+CONFIDENCE_ANALYSIS_PATH = RESULTS_DIR / "confidence_analysis.csv"
 
-CONFUSION_MATRIX_PATH = (
-    FIGURES_DIR / "confusion_matrix_counts.png"
-)
-NORMALIZED_CONFUSION_MATRIX_PATH = (
-    FIGURES_DIR / "confusion_matrix_normalized.png"
-)
-TOP_CONFUSIONS_FIGURE_PATH = (
-    FIGURES_DIR / "top_confusions.png"
-)
-CONFIDENCE_HISTOGRAM_PATH = (
-    FIGURES_DIR / "confidence_distribution.png"
-)
+CONFUSION_MATRIX_PATH = FIGURES_DIR / "confusion_matrix_counts.png"
+NORMALIZED_CONFUSION_MATRIX_PATH = FIGURES_DIR / "confusion_matrix_normalized.png"
+TOP_CONFUSIONS_FIGURE_PATH = FIGURES_DIR / "top_confusions.png"
+CONFIDENCE_HISTOGRAM_PATH = FIGURES_DIR / "confidence_distribution.png"
 
 CONFIDENCE_THRESHOLD = 0.60
 
@@ -74,15 +61,12 @@ def validate_files() -> None:
         TEST_EMBEDDINGS_PATH,
     ]
 
-    missing_files = [
-        path for path in required_files if not path.exists()
-    ]
+    missing_files = [path for path in required_files if not path.exists()]
 
     if missing_files:
         formatted = "\n".join(str(path) for path in missing_files)
         raise FileNotFoundError(
-            "Certains fichiers sont introuvables :\n"
-            f"{formatted}"
+            "Certains fichiers sont introuvables :\n" f"{formatted}"
         )
 
 
@@ -108,8 +92,7 @@ def load_artifacts():
 
     if len(test_dataframe) != len(test_embeddings):
         raise ValueError(
-            "Le nombre de lignes du test ne correspond pas "
-            "au nombre d'embeddings."
+            "Le nombre de lignes du test ne correspond pas " "au nombre d'embeddings."
         )
 
     return (
@@ -127,9 +110,7 @@ def calculate_global_metrics(
 ) -> dict[str, float]:
     """Calcule les métriques globales."""
     metrics = {
-        "accuracy": float(
-            accuracy_score(true_labels, predicted_labels)
-        ),
+        "accuracy": float(accuracy_score(true_labels, predicted_labels)),
         "macro_precision": float(
             precision_score(
                 true_labels,
@@ -205,28 +186,17 @@ def build_predictions_dataframe(
     test_embeddings: np.ndarray,
 ) -> pd.DataFrame:
     """Construit le tableau complet des prédictions."""
-    encoded_true_labels = label_encoder.transform(
-        test_dataframe["intent"]
-    )
+    label_encoder.transform(test_dataframe["intent"])
 
-    encoded_predictions = classifier.predict(
-        test_embeddings
-    )
+    encoded_predictions = classifier.predict(test_embeddings)
 
-    probabilities = classifier.predict_proba(
-        test_embeddings
-    )
+    probabilities = classifier.predict_proba(test_embeddings)
 
     confidences = probabilities.max(axis=1)
 
-    predicted_intents = label_encoder.inverse_transform(
-        encoded_predictions
-    )
+    predicted_intents = label_encoder.inverse_transform(encoded_predictions)
 
-    predicted_domains = [
-        intent_to_domain[intent]
-        for intent in predicted_intents
-    ]
+    predicted_domains = [intent_to_domain[intent] for intent in predicted_intents]
 
     top_2_indices = np.argsort(
         probabilities,
@@ -235,9 +205,7 @@ def build_predictions_dataframe(
 
     second_best_indices = top_2_indices[:, -2]
 
-    second_best_intents = label_encoder.inverse_transform(
-        second_best_indices
-    )
+    second_best_intents = label_encoder.inverse_transform(second_best_indices)
 
     second_best_confidences = probabilities[
         np.arange(len(probabilities)),
@@ -246,23 +214,15 @@ def build_predictions_dataframe(
 
     prediction_dataframe = test_dataframe.copy()
 
-    prediction_dataframe["predicted_intent"] = (
-        predicted_intents
-    )
+    prediction_dataframe["predicted_intent"] = predicted_intents
 
-    prediction_dataframe["predicted_domain"] = (
-        predicted_domains
-    )
+    prediction_dataframe["predicted_domain"] = predicted_domains
 
     prediction_dataframe["confidence"] = confidences
 
-    prediction_dataframe["second_best_intent"] = (
-        second_best_intents
-    )
+    prediction_dataframe["second_best_intent"] = second_best_intents
 
-    prediction_dataframe["second_best_confidence"] = (
-        second_best_confidences
-    )
+    prediction_dataframe["second_best_confidence"] = second_best_confidences
 
     prediction_dataframe["confidence_margin"] = (
         prediction_dataframe["confidence"]
@@ -270,18 +230,15 @@ def build_predictions_dataframe(
     )
 
     prediction_dataframe["correct"] = (
-        prediction_dataframe["intent"]
-        == prediction_dataframe["predicted_intent"]
+        prediction_dataframe["intent"] == prediction_dataframe["predicted_intent"]
     )
 
     prediction_dataframe["domain_correct"] = (
-        prediction_dataframe["domain"]
-        == prediction_dataframe["predicted_domain"]
+        prediction_dataframe["domain"] == prediction_dataframe["predicted_domain"]
     )
 
     prediction_dataframe["below_threshold"] = (
-        prediction_dataframe["confidence"]
-        < CONFIDENCE_THRESHOLD
+        prediction_dataframe["confidence"] < CONFIDENCE_THRESHOLD
     )
 
     prediction_dataframe.to_csv(
@@ -290,9 +247,7 @@ def build_predictions_dataframe(
         encoding="utf-8-sig",
     )
 
-    errors_dataframe = prediction_dataframe[
-        ~prediction_dataframe["correct"]
-    ].copy()
+    errors_dataframe = prediction_dataframe[~prediction_dataframe["correct"]].copy()
 
     errors_dataframe = errors_dataframe.sort_values(
         by="confidence",
@@ -394,9 +349,7 @@ def extract_top_confusions(
     rows: list[dict[str, object]] = []
 
     for true_index in range(confusion_copy.shape[0]):
-        for predicted_index in range(
-            confusion_copy.shape[1]
-        ):
+        for predicted_index in range(confusion_copy.shape[1]):
             error_count = int(
                 confusion_copy[
                     true_index,
@@ -407,12 +360,8 @@ def extract_top_confusions(
             if error_count > 0:
                 rows.append(
                     {
-                        "true_intent": class_names[
-                            true_index
-                        ],
-                        "predicted_intent": class_names[
-                            predicted_index
-                        ],
+                        "true_intent": class_names[true_index],
+                        "predicted_intent": class_names[predicted_index],
                         "error_count": error_count,
                     }
                 )
@@ -421,8 +370,7 @@ def extract_top_confusions(
 
     if not top_confusions.empty:
         top_confusions = (
-            top_confusions
-            .sort_values(
+            top_confusions.sort_values(
                 by="error_count",
                 ascending=False,
             )
@@ -438,9 +386,7 @@ def extract_top_confusions(
 
     if not top_confusions.empty:
         chart_labels = (
-            top_confusions["true_intent"]
-            + " → "
-            + top_confusions["predicted_intent"]
+            top_confusions["true_intent"] + " → " + top_confusions["predicted_intent"]
         )
 
         plt.figure(figsize=(12, 9))
@@ -467,28 +413,16 @@ def evaluate_by_domain(
     """Calcule les performances pour chacun des 7 domaines."""
     domain_rows = []
 
-    for domain, group in prediction_dataframe.groupby(
-        "domain"
-    ):
+    for domain, group in prediction_dataframe.groupby("domain"):
         domain_rows.append(
             {
                 "domain": domain,
                 "examples": len(group),
-                "intent_accuracy": float(
-                    group["correct"].mean()
-                ),
-                "domain_accuracy": float(
-                    group["domain_correct"].mean()
-                ),
-                "mean_confidence": float(
-                    group["confidence"].mean()
-                ),
-                "error_count": int(
-                    (~group["correct"]).sum()
-                ),
-                "low_confidence_count": int(
-                    group["below_threshold"].sum()
-                ),
+                "intent_accuracy": float(group["correct"].mean()),
+                "domain_accuracy": float(group["domain_correct"].mean()),
+                "mean_confidence": float(group["confidence"].mean()),
+                "error_count": int((~group["correct"]).sum()),
+                "low_confidence_count": int(group["below_threshold"].sum()),
             }
         )
 
@@ -512,44 +446,34 @@ def analyze_confidence(
     prediction_dataframe: pd.DataFrame,
 ) -> pd.DataFrame:
     """Analyse les scores de confiance."""
-    correct_predictions = prediction_dataframe[
-        prediction_dataframe["correct"]
-    ]
+    correct_predictions = prediction_dataframe[prediction_dataframe["correct"]]
 
-    incorrect_predictions = prediction_dataframe[
-        ~prediction_dataframe["correct"]
-    ]
+    incorrect_predictions = prediction_dataframe[~prediction_dataframe["correct"]]
 
     high_confidence_predictions = prediction_dataframe[
-        prediction_dataframe["confidence"]
-        >= CONFIDENCE_THRESHOLD
+        prediction_dataframe["confidence"] >= CONFIDENCE_THRESHOLD
     ]
 
     low_confidence_predictions = prediction_dataframe[
-        prediction_dataframe["confidence"]
-        < CONFIDENCE_THRESHOLD
+        prediction_dataframe["confidence"] < CONFIDENCE_THRESHOLD
     ]
 
     rows = [
         {
             "indicator": "mean_confidence_all",
-            "value": prediction_dataframe[
-                "confidence"
-            ].mean(),
+            "value": prediction_dataframe["confidence"].mean(),
         },
         {
             "indicator": "mean_confidence_correct",
-            "value": correct_predictions[
-                "confidence"
-            ].mean(),
+            "value": correct_predictions["confidence"].mean(),
         },
         {
             "indicator": "mean_confidence_errors",
-            "value": incorrect_predictions[
-                "confidence"
-            ].mean()
-            if len(incorrect_predictions) > 0
-            else 0.0,
+            "value": (
+                incorrect_predictions["confidence"].mean()
+                if len(incorrect_predictions) > 0
+                else 0.0
+            ),
         },
         {
             "indicator": "low_confidence_count",
@@ -557,8 +481,7 @@ def analyze_confidence(
         },
         {
             "indicator": "low_confidence_rate",
-            "value": len(low_confidence_predictions)
-            / len(prediction_dataframe),
+            "value": len(low_confidence_predictions) / len(prediction_dataframe),
         },
         {
             "indicator": "high_confidence_count",
@@ -566,25 +489,23 @@ def analyze_confidence(
         },
         {
             "indicator": "high_confidence_accuracy",
-            "value": high_confidence_predictions[
-                "correct"
-            ].mean()
-            if len(high_confidence_predictions) > 0
-            else 0.0,
+            "value": (
+                high_confidence_predictions["correct"].mean()
+                if len(high_confidence_predictions) > 0
+                else 0.0
+            ),
         },
         {
             "indicator": "low_confidence_accuracy",
-            "value": low_confidence_predictions[
-                "correct"
-            ].mean()
-            if len(low_confidence_predictions) > 0
-            else 0.0,
+            "value": (
+                low_confidence_predictions["correct"].mean()
+                if len(low_confidence_predictions) > 0
+                else 0.0
+            ),
         },
         {
             "indicator": "mean_confidence_margin",
-            "value": prediction_dataframe[
-                "confidence_margin"
-            ].mean(),
+            "value": prediction_dataframe["confidence_margin"].mean(),
         },
     ]
 
@@ -638,38 +559,22 @@ def save_summary(
     top_confusions: pd.DataFrame,
 ) -> None:
     """Sauvegarde le résumé de l'évaluation."""
-    error_count = int(
-        (~prediction_dataframe["correct"]).sum()
-    )
+    error_count = int((~prediction_dataframe["correct"]).sum())
 
-    domain_error_count = int(
-        (~prediction_dataframe["domain_correct"]).sum()
-    )
+    domain_error_count = int((~prediction_dataframe["domain_correct"]).sum())
 
     summary = {
         **global_metrics,
-        "test_examples": int(
-            len(prediction_dataframe)
-        ),
-        "correct_predictions": int(
-            prediction_dataframe["correct"].sum()
-        ),
+        "test_examples": int(len(prediction_dataframe)),
+        "correct_predictions": int(prediction_dataframe["correct"].sum()),
         "incorrect_predictions": error_count,
         "domain_errors": domain_error_count,
         "confidence_threshold": CONFIDENCE_THRESHOLD,
         "low_confidence_predictions": int(
-            prediction_dataframe[
-                "below_threshold"
-            ].sum()
+            prediction_dataframe["below_threshold"].sum()
         ),
-        "mean_confidence": float(
-            prediction_dataframe[
-                "confidence"
-            ].mean()
-        ),
-        "number_of_confusion_pairs": int(
-            len(top_confusions)
-        ),
+        "mean_confidence": float(prediction_dataframe["confidence"].mean()),
+        "number_of_confusion_pairs": int(len(top_confusions)),
     }
 
     with SUMMARY_PATH.open(
@@ -701,13 +606,9 @@ def main() -> None:
         test_embeddings,
     ) = load_artifacts()
 
-    true_encoded_labels = label_encoder.transform(
-        test_dataframe["intent"]
-    )
+    true_encoded_labels = label_encoder.transform(test_dataframe["intent"])
 
-    predicted_encoded_labels = classifier.predict(
-        test_embeddings
-    )
+    predicted_encoded_labels = classifier.predict(test_embeddings)
 
     class_names = label_encoder.classes_.tolist()
 
@@ -717,26 +618,11 @@ def main() -> None:
     )
 
     print("\nMétriques globales")
-    print(
-        f"Accuracy : "
-        f"{global_metrics['accuracy']:.4f}"
-    )
-    print(
-        f"Macro precision : "
-        f"{global_metrics['macro_precision']:.4f}"
-    )
-    print(
-        f"Macro recall : "
-        f"{global_metrics['macro_recall']:.4f}"
-    )
-    print(
-        f"Macro F1 : "
-        f"{global_metrics['macro_f1']:.4f}"
-    )
-    print(
-        f"Weighted F1 : "
-        f"{global_metrics['weighted_f1']:.4f}"
-    )
+    print(f"Accuracy : " f"{global_metrics['accuracy']:.4f}")
+    print(f"Macro precision : " f"{global_metrics['macro_precision']:.4f}")
+    print(f"Macro recall : " f"{global_metrics['macro_recall']:.4f}")
+    print(f"Macro F1 : " f"{global_metrics['macro_f1']:.4f}")
+    print(f"Weighted F1 : " f"{global_metrics['weighted_f1']:.4f}")
 
     report_dataframe = create_classification_report(
         true_encoded_labels,
@@ -764,13 +650,9 @@ def main() -> None:
         top_n=20,
     )
 
-    domain_metrics = evaluate_by_domain(
-        prediction_dataframe
-    )
+    domain_metrics = evaluate_by_domain(prediction_dataframe)
 
-    confidence_analysis = analyze_confidence(
-        prediction_dataframe
-    )
+    confidence_analysis = analyze_confidence(prediction_dataframe)
 
     save_summary(
         global_metrics,
@@ -778,9 +660,7 @@ def main() -> None:
         top_confusions,
     )
 
-    error_count = int(
-        (~prediction_dataframe["correct"]).sum()
-    )
+    error_count = int((~prediction_dataframe["correct"]).sum())
 
     print("\nRésumé")
     print(

@@ -10,7 +10,6 @@ from backend.app.schemas.decision import (
     DecisionResponse,
 )
 
-
 router = APIRouter(
     prefix="/route",
     tags=["Decision"],

@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.routes import ask as ask_route
 
-
 client = TestClient(app)
 
 
@@ -71,9 +70,9 @@ def test_feedback_is_recorded(
         lambda **kwargs: fake_answer(kwargs["question"]),
     )
 
-    interaction_id = ask(
-        "Comment payer une contravention ?"
-    )["metadata"]["interaction_id"]
+    interaction_id = ask("Comment payer une contravention ?")["metadata"][
+        "interaction_id"
+    ]
 
     response = client.post(
         "/feedback",
@@ -93,9 +92,7 @@ def test_feedback_is_recorded(
         entry = session.get(ConversationLog, interaction_id)
 
         assert entry is not None
-        assert entry.feedback == (
-            "useful" if helpful else "not_useful"
-        )
+        assert entry.feedback == ("useful" if helpful else "not_useful")
         assert entry.feedback_at is not None
 
 
@@ -117,9 +114,9 @@ def test_feedback_feeds_the_dashboard(
         lambda **kwargs: fake_answer(kwargs["question"]),
     )
 
-    interaction_id = ask(
-        "Quels documents pour la visite technique ?"
-    )["metadata"]["interaction_id"]
+    interaction_id = ask("Quels documents pour la visite technique ?")["metadata"][
+        "interaction_id"
+    ]
 
     client.post(
         "/feedback",

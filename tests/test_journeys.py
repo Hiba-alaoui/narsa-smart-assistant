@@ -8,7 +8,6 @@ from backend.app.journeys.service import detect_journey
 from backend.app.main import app
 from backend.app.routes.forms import ALLOWED_FORMS
 
-
 client = TestClient(app)
 
 
@@ -62,9 +61,7 @@ def test_goals_are_mapped_to_the_right_journey(
 
 
 def test_unrelated_goal_is_not_forced_into_a_journey() -> None:
-    key, confidence, _ = detect_journey(
-        "je voudrais connaitre la meteo de demain"
-    )
+    key, confidence, _ = detect_journey("je voudrais connaitre la meteo de demain")
 
     assert key is None
     assert confidence == 0.0
@@ -162,9 +159,7 @@ def test_progress_is_persisted() -> None:
         json={"done": True},
     )
 
-    reloaded = client.get(
-        f"/journeys/{journey['reference']}"
-    )
+    reloaded = client.get(f"/journeys/{journey['reference']}")
 
     assert reloaded.status_code == 200
     assert reloaded.json()["completed_count"] == 1
@@ -186,10 +181,7 @@ def test_unknown_goal_returns_the_catalogue() -> None:
 
 
 def test_unknown_reference_and_step_are_rejected() -> None:
-    assert (
-        client.get("/journeys/PARC-2026-INCONNU").status_code
-        == 404
-    )
+    assert client.get("/journeys/PARC-2026-INCONNU").status_code == 404
 
     journey = client.post(
         "/journeys/plan",
@@ -215,10 +207,7 @@ def test_referenced_forms_and_sources_exist() -> None:
     from pathlib import Path
 
     documents_dir = (
-        Path(__file__).resolve().parents[1]
-        / "backend"
-        / "data"
-        / "documents"
+        Path(__file__).resolve().parents[1] / "backend" / "data" / "documents"
     )
 
     for journey in JOURNEYS.values():
@@ -235,9 +224,7 @@ def test_referenced_forms_and_sources_exist() -> None:
 def test_document_content_is_served_for_a_source() -> None:
     response = client.get(
         "/documents/content",
-        params={
-            "path": "vehicule/mutation_vehicule_narsa.md"
-        },
+        params={"path": "vehicule/mutation_vehicule_narsa.md"},
     )
 
     assert response.status_code == 200

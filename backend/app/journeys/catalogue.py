@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 """
 Parcours administratifs guidés.
 
@@ -101,9 +100,7 @@ JOURNEYS: dict[str, dict[str, Any]] = {
                     }
                 ],
                 "forms": [],
-                "source": (
-                    "visite_technique/controle_technique_mutation_narsa.md"
-                ),
+                "source": ("visite_technique/controle_technique_mutation_narsa.md"),
             },
             {
                 "title": "Constituer le dossier de mutation",
@@ -127,9 +124,7 @@ JOURNEYS: dict[str, dict[str, Any]] = {
                     "formulaire_carte_grise_formule_bi.pdf",
                     "formulaire_carte_grise_formule_bii.pdf",
                 ],
-                "source": (
-                    "visite_technique/controle_technique_mutation_narsa.md"
-                ),
+                "source": ("visite_technique/controle_technique_mutation_narsa.md"),
             },
             {
                 "title": "Déposer le dossier en agence",
@@ -160,12 +155,10 @@ JOURNEYS: dict[str, dict[str, Any]] = {
             },
         ],
     },
-
     "permis_perdu": {
         "title": "J'ai perdu mon permis de conduire",
         "summary": (
-            "Obtenir un duplicata de votre permis après une "
-            "perte ou un vol."
+            "Obtenir un duplicata de votre permis après une " "perte ou un vol."
         ),
         "domain": "permis",
         "intents": (
@@ -276,7 +269,6 @@ JOURNEYS: dict[str, dict[str, Any]] = {
             },
         ],
     },
-
     "contester_contravention": {
         "title": "Je conteste une contravention",
         "summary": (
@@ -298,13 +290,9 @@ JOURNEYS: dict[str, dict[str, Any]] = {
             "amende que je n ai pas commise",
         ),
         "deadline": (
-            "30 jours à compter de la notification de l'avis "
-            "de contravention"
+            "30 jours à compter de la notification de l'avis " "de contravention"
         ),
-        "warning": (
-            "Passé ce délai, la réclamation n'est plus "
-            "recevable."
-        ),
+        "warning": ("Passé ce délai, la réclamation n'est plus " "recevable."),
         "steps": [
             {
                 "title": "Vérifier votre motif de réclamation",
@@ -382,12 +370,10 @@ JOURNEYS: dict[str, dict[str, Any]] = {
             },
         ],
     },
-
     "immatriculer_vehicule": {
         "title": "J'immatricule un véhicule neuf ou importé",
         "summary": (
-            "Obtenir la première carte grise d'un véhicule "
-            "neuf ou importé."
+            "Obtenir la première carte grise d'un véhicule " "neuf ou importé."
         ),
         "domain": "vehicule",
         "intents": (
@@ -477,12 +463,10 @@ JOURNEYS: dict[str, dict[str, Any]] = {
             },
         ],
     },
-
     "visite_technique": {
         "title": "Je dois passer la visite technique",
         "summary": (
-            "Prendre rendez-vous dans un centre de contrôle "
-            "technique agréé."
+            "Prendre rendez-vous dans un centre de contrôle " "technique agréé."
         ),
         "domain": "visite_technique",
         "intents": (

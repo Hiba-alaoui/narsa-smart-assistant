@@ -12,7 +12,6 @@ from typing import Any
 from backend.app.core.config import settings
 from backend.app.rag.generation_service import get_generation_service
 
-
 # Environ 3 minutes d'audio compressé (Opus/WebM) : au-delà, le
 # message est refusé avant tout appel à Groq.
 MAX_AUDIO_BYTES = 4 * 1024 * 1024
