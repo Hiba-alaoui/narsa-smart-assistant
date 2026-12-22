@@ -233,16 +233,45 @@ def test_repeated_question_reuses_its_embedding() -> None:
 
 def test_classification_runs_once_per_question(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
 ) -> None:
     """La classification ne doit pas être relancée par couche."""
-    from backend.app.rag import rag_service
+    import chromadb
+
+    from backend.app.rag import rag_service, retriever
+
+    # Base documentaire temporaire et indépendante.
+    chroma_dir = tmp_path / "chroma_db"
+    chroma_dir.mkdir()
+
+    chroma_client = chromadb.PersistentClient(path=str(chroma_dir))
+
+    collection = chroma_client.get_or_create_collection(name=retriever.COLLECTION_NAME)
+
+    collection.add(
+        ids=["test-document-1"],
+        documents=["Document de test sur le paiement des amendes."],
+        embeddings=[[1.0] + [0.0] * 383],
+        metadatas=[
+            {
+                "domain": "infractions",
+                "intents": "paiement_amende",
+                "title": "Document de test",
+                "filename": "test.md",
+                "relative_path": "test.md",
+                "chunk_index": 0,
+            }
+        ],
+    )
+
+    monkeypatch.setattr(retriever, "CHROMA_DIR", chroma_dir)
+    monkeypatch.setattr(rag_service, "_rag_service", None)
 
     calls: list[str] = []
     original = rag_service.predict_intent
 
     def counting_predict(text: str, top_k: int = 3) -> dict:
         calls.append(text)
-
         return original(text=text, top_k=top_k)
 
     monkeypatch.setattr(
