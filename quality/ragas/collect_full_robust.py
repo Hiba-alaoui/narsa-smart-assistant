@@ -1,4 +1,5 @@
 """Collecte RAGAS NARSA sur la vraie route API, par lots et sans cache."""
+
 from __future__ import annotations
 
 import argparse
@@ -10,8 +11,6 @@ import secrets
 import sys
 import time
 from datetime import datetime, timezone
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 from getpass import getpass
 from pathlib import Path
 from unittest.mock import patch
@@ -58,19 +57,29 @@ def technical_failure(status, payload):
     generation_error = str(metadata.get("generation_error") or "").lower()
     evidence = reason + " " + generation_error
     if status in {401, 403} or any(
-        term in evidence for term in ("invalid api key", "invalid_api_key", "groq 401", "groq 403")
+        term in evidence
+        for term in ("invalid api key", "invalid_api_key", "groq 401", "groq 403")
     ):
         return "authentication"
     if status == 429 or any(
-        term in evidence for term in ("429", "quota", "rate limit", "resource_exhausted")
+        term in evidence
+        for term in ("429", "quota", "rate limit", "resource_exhausted")
     ):
         return "quota"
     if status in {500, 502, 503, 504} or (
         agent.get("used") is False
-        and any(term in evidence for term in (
-            "génération indisponible", "generation indisponible",
-            "503", "502", "504", "timeout", "temporarily unavailable",
-        ))
+        and any(
+            term in evidence
+            for term in (
+                "génération indisponible",
+                "generation indisponible",
+                "503",
+                "502",
+                "504",
+                "timeout",
+                "temporarily unavailable",
+            )
+        )
     ):
         return "temporarily_unavailable"
     return None
@@ -78,28 +87,46 @@ def technical_failure(status, payload):
 
 def record_technical(case_id, attempt, reason, status, dataset_hash):
     with ATTEMPTS.open("a", encoding="utf-8") as stream:
-        stream.write(json.dumps({
-            "id": case_id,
-            "attempt": attempt,
-            "reason": reason,
-            "http_status": status,
-            "dataset_sha256": dataset_hash,
-            "time_utc": datetime.now(timezone.utc).isoformat(),
-        }, ensure_ascii=False) + "\n")
+        stream.write(
+            json.dumps(
+                {
+                    "id": case_id,
+                    "attempt": attempt,
+                    "reason": reason,
+                    "http_status": status,
+                    "dataset_sha256": dataset_hash,
+                    "time_utc": datetime.now(timezone.utc).isoformat(),
+                },
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ids", nargs="+", help="Identifiants explicites")
     parser.add_argument("--limit", type=int, default=6)
-    parser.add_argument("--retry-http", action="store_true",
-                        help="Retenter les cas dont la requete HTTP a echoue")
-    parser.add_argument("--redo-ids", nargs="+", default=[],
-                        help="Rejouer uniquement les echec techniques identifies")
-    parser.add_argument("--pause", type=float, default=15,
-                        help="Pause entre les cas, en secondes")
-    parser.add_argument("--quota-wait", type=float, default=70,
-                        help="Attente avant reprise apres indisponibilite")
+    parser.add_argument(
+        "--retry-http",
+        action="store_true",
+        help="Retenter les cas dont la requete HTTP a echoue",
+    )
+    parser.add_argument(
+        "--redo-ids",
+        nargs="+",
+        default=[],
+        help="Rejouer uniquement les echec techniques identifies",
+    )
+    parser.add_argument(
+        "--pause", type=float, default=15, help="Pause entre les cas, en secondes"
+    )
+    parser.add_argument(
+        "--quota-wait",
+        type=float,
+        default=70,
+        help="Attente avant reprise apres indisponibilite",
+    )
     args = parser.parse_args()
     if args.pause < 0 or args.quota_wait <= 0:
         parser.error("Delais invalides")
@@ -143,14 +170,17 @@ def main():
         parser.error("Identifiants a rejouer inconnus.")
     for case_id in redo:
         if case_id in records and records[case_id]["collection_status"] not in {
-            "agent_trace_unavailable", "http_error", "response_unavailable"
+            "agent_trace_unavailable",
+            "http_error",
+            "response_unavailable",
         }:
             parser.error(f"Refus de remplacer un cas non technique : {case_id}")
     requested = set(args.ids) if args.ids else set(ordered_ids)
     if requested - set(ordered_ids):
         parser.error(f"Identifiants inconnus : {sorted(requested - set(ordered_ids))}")
     selected = [
-        row for row in rows
+        row
+        for row in rows
         if row["id"] in requested
         and (
             row["id"] not in records
@@ -160,7 +190,7 @@ def main():
                 and records[row["id"]]["collection_status"] == "http_error"
             )
         )
-    ][:args.limit]
+    ][: args.limit]
 
     if not selected:
         print("Tous les cas selectionnes sont deja enregistres.")
@@ -213,6 +243,7 @@ def main():
         ALLOW_INSECURE_DEFAULTS="false",
     )
     from fastapi.testclient import TestClient
+
     from backend.app.core.config import settings
     from backend.app.main import app
 
@@ -229,7 +260,7 @@ def main():
         outcome = original_run(*call_args, **kwargs)
         run = outcome["run"]
         trace["contexts"] = [
-            (context.get("content") or "").strip()[:agent.MAX_EXCERPT_CHARS]
+            (context.get("content") or "").strip()[: agent.MAX_EXCERPT_CHARS]
             for context in run.contexts
         ]
         trace["searches"] = run.searches
@@ -245,10 +276,15 @@ def main():
         return original_classic(*call_args, **kwargs)
 
     paths = [
-        path for path, methods in app.openapi()["paths"].items()
-        if methods.get("post", {}).get("requestBody", {})
-        .get("content", {}).get("application/json", {})
-        .get("schema", {}).get("$ref", "").endswith("/AskRequest")
+        path
+        for path, methods in app.openapi()["paths"].items()
+        if methods.get("post", {})
+        .get("requestBody", {})
+        .get("content", {})
+        .get("application/json", {})
+        .get("schema", {})
+        .get("$ref", "")
+        .endswith("/AskRequest")
     ]
     if len(paths) != 1:
         raise SystemExit(f"Route AskRequest non identifiable : {paths}")
@@ -261,8 +297,7 @@ def main():
         patch.object(ask_route, "agent_answer", agent_without_cache),
         patch.object(ask_route, "generate_answer", classic_without_cache),
         TestClient(
-            app, base_url="http://127.0.0.1:8001",
-            raise_server_exceptions=False
+            app, base_url="http://127.0.0.1:8001", raise_server_exceptions=False
         ) as client,
     ):
         for index, row in enumerate(selected):
@@ -287,20 +322,26 @@ def main():
                 failure = technical_failure(response.status_code, payload)
                 if failure is None:
                     break
-                record_technical(case_id, attempt, failure, response.status_code, dataset_hash)
+                record_technical(
+                    case_id, attempt, failure, response.status_code, dataset_hash
+                )
                 print(f"Incident technique : {failure} (tentative {attempt}/3).")
                 if failure == "authentication" or attempt == 3:
                     break
                 print(f"Attente automatique : {args.quota_wait:g} s")
                 time.sleep(args.quota_wait)
             if failure is not None:
-                print("Collecte suspendue. Ce cas reste a rejouer, aucun score invente.")
+                print(
+                    "Collecte suspendue. Ce cas reste a rejouer, aucun score invente."
+                )
                 break
             collected["http_status"] = response.status_code
             if response.status_code != 200:
                 collected.update(
-                    response=None, retrieved_contexts=[],
-                    collection_status="http_error", context_trace_valid=False,
+                    response=None,
+                    retrieved_contexts=[],
+                    collection_status="http_error",
+                    context_trace_valid=False,
                 )
             else:
                 payload = response.json()
@@ -364,13 +405,11 @@ def main():
                 break
 
     eligible = sum(
-        r["case_type"] == "documentary"
-        and r["collection_status"] == "collected"
+        r["case_type"] == "documentary" and r["collection_status"] == "collected"
         for r in records.values()
     )
     behavioral = sum(
-        r["case_type"] == "behavioral"
-        and r["collection_status"] == "collected"
+        r["case_type"] == "behavioral" and r["collection_status"] == "collected"
         for r in records.values()
     )
     print("\n" + "=" * 60)
@@ -378,7 +417,10 @@ def main():
     print("Cas enregistres :", len(records), "/ 60")
     print("Cas documentaires exploitables RAGAS :", eligible, "/ 54")
     print("Cas comportementaux collectes :", behavioral, "/ 6")
-    print("A examiner :", sum(r["collection_status"] != "collected" for r in records.values()))
+    print(
+        "A examiner :",
+        sum(r["collection_status"] != "collected" for r in records.values()),
+    )
     print("Fichier :", OUTPUT)
 
 

@@ -1,4 +1,5 @@
 """Evaluate the recorded NARSA RAG runs using the validated RAGAS pilot setup."""
+
 import argparse
 import asyncio
 import csv
@@ -52,13 +53,19 @@ def csv_text(fields, rows):
 
 def load_dataset(path):
     raw = path.read_bytes()
-    rows = [json.loads(line) for line in raw.decode("utf-8-sig").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in raw.decode("utf-8-sig").splitlines()
+        if line.strip()
+    ]
     if len(rows) != 60 or len({r["id"] for r in rows}) != 60:
         raise SystemExit("Dataset inattendu: 60 cas uniques requis.")
     documentary = [r for r in rows if r["case_type"] == "documentary"]
     behavioral = [r for r in rows if r["case_type"] == "behavioral"]
     if len(documentary) != 54 or len(behavioral) != 6:
-        raise SystemExit("Dataset inattendu: 54 documentaires et 6 comportementaux requis.")
+        raise SystemExit(
+            "Dataset inattendu: 54 documentaires et 6 comportementaux requis."
+        )
     eligible = [r for r in documentary if r["collection_status"] == "collected"]
     for row in eligible:
         contexts = row.get("retrieved_contexts")
@@ -127,15 +134,22 @@ def summarize(rows, documentary, eligible, report):
         "behavioral_cases": sum(r["case_type"] == "behavioral" for r in rows),
         "overall": group("all", documentary, eligible),
         "by_language": {
-            lang: group(lang, [r for r in documentary if r["language"] == lang],
-                        [r for r in eligible if r["language"] == lang])
+            lang: group(
+                lang,
+                [r for r in documentary if r["language"] == lang],
+                [r for r in eligible if r["language"] == lang],
+            )
             for lang in LANGUAGES
         },
         "excluded_documentary_cases": [
-            {"id": r["id"], "language": r["language"],
-             "collection_status": r["collection_status"],
-             "response_status": r.get("response_status")}
-            for r in documentary if r["collection_status"] != "collected"
+            {
+                "id": r["id"],
+                "language": r["language"],
+                "collection_status": r["collection_status"],
+                "response_status": r.get("response_status"),
+            }
+            for r in documentary
+            if r["collection_status"] != "collected"
         ],
         "note": (
             "RAGAS means are conditional on eligible and scored documentary cases. "
@@ -147,13 +161,25 @@ def summarize(rows, documentary, eligible, report):
 
 def checkpoint(report, rows, documentary, eligible):
     report["summary"] = summarize(rows, documentary, eligible, report)
-    atomic_write(OUTPUT_FILE, json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+    atomic_write(
+        OUTPUT_FILE,
+        json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+    )
 
 
 def export_csv(report, rows):
-    fields = ["id", "case_type", "language", "collection_status", "response_status",
-              "generation_model", "context_trace_valid", "contexts_count", "evaluation_status",
-              *METRICS]
+    fields = [
+        "id",
+        "case_type",
+        "language",
+        "collection_status",
+        "response_status",
+        "generation_model",
+        "context_trace_valid",
+        "contexts_count",
+        "evaluation_status",
+        *METRICS,
+    ]
     cases = []
     for row in rows:
         scores = report["results"].get(row["id"], {}).get("scores", {})
@@ -165,31 +191,45 @@ def export_csv(report, rows):
             status = "scored"
         else:
             status = "pending_or_partial"
-        cases.append({
-            "id": row["id"],
-            "case_type": row["case_type"],
-            "language": row["language"],
-            "collection_status": row["collection_status"],
-            "response_status": row.get("response_status"),
-            "generation_model": row.get("generation_model"),
-            "context_trace_valid": row.get("context_trace_valid"),
-            "contexts_count": len(row.get("retrieved_contexts") or []),
-            "evaluation_status": status,
-            **{m: scores.get(m) for m in METRICS},
-        })
+        cases.append(
+            {
+                "id": row["id"],
+                "case_type": row["case_type"],
+                "language": row["language"],
+                "collection_status": row["collection_status"],
+                "response_status": row.get("response_status"),
+                "generation_model": row.get("generation_model"),
+                "context_trace_valid": row.get("context_trace_valid"),
+                "contexts_count": len(row.get("retrieved_contexts") or []),
+                "evaluation_status": status,
+                **{m: scores.get(m) for m in METRICS},
+            }
+        )
     atomic_write(CSV_FILE, csv_text(fields, cases), encoding="utf-8-sig")
 
     summary = report["summary"]
     groups = [summary["overall"], *summary["by_language"].values()]
-    fields = ["group", "documentary_cases", "eligible_cases", "fully_scored_cases",
-              "eligibility_rate", "metric", "mean", "scored_cases"]
+    fields = [
+        "group",
+        "documentary_cases",
+        "eligible_cases",
+        "fully_scored_cases",
+        "eligibility_rate",
+        "metric",
+        "mean",
+        "scored_cases",
+    ]
     entries = []
     for group in groups:
         for name, metric in group["metrics"].items():
-            entries.append({
-                **{k: group[k] for k in fields[:5]},
-                "metric": name, "mean": metric["mean"], "scored_cases": metric["scored_cases"],
-            })
+            entries.append(
+                {
+                    **{k: group[k] for k in fields[:5]},
+                    "metric": name,
+                    "mean": metric["mean"],
+                    "scored_cases": metric["scored_cases"],
+                }
+            )
     atomic_write(SUMMARY_FILE, csv_text(fields, entries), encoding="utf-8-sig")
 
 
@@ -202,8 +242,13 @@ def error_kind(error):
         if current is None or id(current) in seen:
             break
         seen.add(id(current))
-        chunks.extend([type(current).__name__, str(current),
-                       str(getattr(current, "status_code", ""))])
+        chunks.extend(
+            [
+                type(current).__name__,
+                str(current),
+                str(getattr(current, "status_code", "")),
+            ]
+        )
         current = current.__cause__ or current.__context__
     message = " ".join(chunks).lower()
     if re.search(r"\b(401|403)\b", message) or "api key not valid" in message:
@@ -212,11 +257,21 @@ def error_kind(error):
         "quota" in message or "limit" in message or "429" in message
     ):
         return "daily_quota"
-    if re.search(r"\b429\b", message) or "resource_exhausted" in message or "rate limit" in message:
+    if (
+        re.search(r"\b429\b", message)
+        or "resource_exhausted" in message
+        or "rate limit" in message
+    ):
         return "quota"
     if re.search(r"\b(500|502|503|504)\b", message) or any(
-        s in message for s in ("internalservererror", "serviceunavailable",
-                               "timeout", "connectionerror", "temporarily unavailable")
+        s in message
+        for s in (
+            "internalservererror",
+            "serviceunavailable",
+            "timeout",
+            "connectionerror",
+            "temporarily unavailable",
+        )
     ):
         return "transient"
     return "other"
@@ -228,10 +283,16 @@ def metric_arguments(row):
     contexts = row["retrieved_contexts"]
     reference = row["reference"]
     return {
-        "faithfulness": dict(user_input=question, response=response, retrieved_contexts=contexts),
+        "faithfulness": dict(
+            user_input=question, response=response, retrieved_contexts=contexts
+        ),
         "response_relevancy": dict(user_input=question, response=response),
-        "context_precision": dict(user_input=question, reference=reference, retrieved_contexts=contexts),
-        "context_recall": dict(user_input=question, reference=reference, retrieved_contexts=contexts),
+        "context_precision": dict(
+            user_input=question, reference=reference, retrieved_contexts=contexts
+        ),
+        "context_recall": dict(
+            user_input=question, reference=reference, retrieved_contexts=contexts
+        ),
     }
 
 
@@ -254,11 +315,15 @@ def print_summary(report):
         print(f"{name}: {value} ({item['scored_cases']}/{n})")
     print("\nSCORES PAR LANGUE")
     for lang, group in summary["by_language"].items():
-        print(f"\n{lang}: {group['fully_scored_cases']}/{group['eligible_cases']} evalues; "
-              f"{group['eligible_cases']}/{group['documentary_cases']} eligibles")
+        print(
+            f"\n{lang}: {group['fully_scored_cases']}/{group['eligible_cases']} evalues; "
+            f"{group['eligible_cases']}/{group['documentary_cases']} eligibles"
+        )
         for name, item in group["metrics"].items():
             value = "N/A" if item["mean"] is None else f"{item['mean']:.4f}"
-            print(f"  {name}: {value} ({item['scored_cases']}/{group['eligible_cases']})")
+            print(
+                f"  {name}: {value} ({item['scored_cases']}/{group['eligible_cases']})"
+            )
     print("\nJSON :", OUTPUT_FILE)
     print("CSV par cas :", CSV_FILE)
     print("CSV synthese :", SUMMARY_FILE)
@@ -278,7 +343,12 @@ async def main():
     from openai import AsyncOpenAI
     from ragas.embeddings.base import embedding_factory
     from ragas.llms import llm_factory
-    from ragas.metrics.collections import AnswerRelevancy, ContextPrecision, ContextRecall, Faithfulness
+    from ragas.metrics.collections import (
+        AnswerRelevancy,
+        ContextPrecision,
+        ContextRecall,
+        Faithfulness,
+    )
 
     rows, documentary, eligible, dataset_hash = load_dataset(INPUT_FILE)
     config = {
@@ -291,12 +361,18 @@ async def main():
     if OUTPUT_FILE.exists():
         report = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
         if report["configuration"] != config:
-            raise SystemExit("Dataset ou configuration modifies. Ne pas melanger les scores.")
+            raise SystemExit(
+                "Dataset ou configuration modifies. Ne pas melanger les scores."
+            )
         if set(report["results"]) != {r["id"] for r in eligible}:
             raise SystemExit("Rapport incompatible avec les cas eligibles.")
         for result in report["results"].values():
-            if any(m not in METRICS or not isinstance(s, (int, float)) or not math.isfinite(s)
-                   for m, s in result["scores"].items()):
+            if any(
+                m not in METRICS
+                or not isinstance(s, (int, float))
+                or not math.isfinite(s)
+                for m, s in result["scores"].items()
+            ):
                 raise SystemExit("Score sauvegarde invalide.")
     else:
         report = new_report(config, eligible)
@@ -321,7 +397,9 @@ async def main():
     print("Cas eligibles :", len(eligible), "/", len(documentary))
     print("Cas selectionnes :", len(selected))
     try:
-        async with AsyncOpenAI(api_key=key, base_url=BASE_URL, max_retries=0, timeout=120.0) as client:
+        async with AsyncOpenAI(
+            api_key=key, base_url=BASE_URL, max_retries=0, timeout=120.0
+        ) as client:
             llm = llm_factory(
                 JUDGE_MODEL,
                 provider="openai",
@@ -330,7 +408,9 @@ async def main():
                 temperature=0,
                 max_tokens=8192,
             )
-            embeddings = embedding_factory("openai", model=EMBEDDING_MODEL, client=client)
+            embeddings = embedding_factory(
+                "openai", model=EMBEDDING_MODEL, client=client
+            )
             metrics = {
                 "faithfulness": Faithfulness(llm=llm),
                 "response_relevancy": AnswerRelevancy(llm=llm, embeddings=embeddings),
@@ -340,7 +420,9 @@ async def main():
             for index, row in enumerate(selected, 1):
                 case_id = row["id"]
                 scores = report["results"][case_id]["scores"]
-                print(f"\n--- Cas {index}/{len(selected)} : {case_id} ({row['language']}) ---")
+                print(
+                    f"\n--- Cas {index}/{len(selected)} : {case_id} ({row['language']}) ---"
+                )
                 print("Question :", row["user_input"])
                 arguments = metric_arguments(row)
                 for name, metric in metrics.items():
@@ -355,13 +437,20 @@ async def main():
                                 raise ValueError("Score non fini.")
                         except Exception as error:
                             kind = error_kind(error)
-                            report["incidents"].append({
-                                "id": case_id, "metric": name, "attempt": attempt,
-                                "type": kind, "exception": type(error).__name__,
-                                "time_utc": datetime.now(timezone.utc).isoformat(),
-                            })
+                            report["incidents"].append(
+                                {
+                                    "id": case_id,
+                                    "metric": name,
+                                    "attempt": attempt,
+                                    "type": kind,
+                                    "exception": type(error).__name__,
+                                    "time_utc": datetime.now(timezone.utc).isoformat(),
+                                }
+                            )
                             checkpoint(report, rows, documentary, eligible)
-                            print(f"Incident {kind}: {case_id}/{name}, tentative {attempt}/3.")
+                            print(
+                                f"Incident {kind}: {case_id}/{name}, tentative {attempt}/3."
+                            )
                             print(str(error).replace(key, "[CLE MASQUEE]")[:500])
                             if kind not in {"quota", "transient"} or attempt == 3:
                                 raise SystemExit(
