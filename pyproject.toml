@@ -14,5 +14,5 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 relative_files = true
-source = ["backend/app"]
+source = ["backend/app", "frontend"]
 branch = true
