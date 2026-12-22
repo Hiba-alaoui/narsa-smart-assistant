@@ -1,0 +1,14 @@
+{
+  "run_id": "04ba14ed45874780a8542334c0854c25",
+  "model_uri": "models:/m-4e9e001325d840479d807802c20bea45",
+  "selected_C": 10.0,
+  "validation_run_id": "6304a0712e66449b955f5895909f7b90",
+  "validation_f1": 0.9950018145249069,
+  "accuracy": 0.9926666666666667,
+  "precision_macro": 0.9928643882371275,
+  "recall_macro": 0.9926666666666667,
+  "f1_macro": 0.9926001508755512,
+  "training_time_s": 5.603510100045241,
+  "prediction_time_ms": 0.003782200006147226,
+  "quality_gate": "PASSED"
+}

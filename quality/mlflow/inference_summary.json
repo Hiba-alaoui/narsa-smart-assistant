@@ -1,0 +1,11 @@
+{
+  "model": "NARSAIntentClassifier",
+  "version": "1",
+  "alias": "champion",
+  "samples": 3000,
+  "correct": 2978,
+  "incorrect": 22,
+  "accuracy": 0.9926666666666667,
+  "f1_macro": 0.9926001508755512,
+  "inference_test": "PASSED"
+}
