@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - qa/evaluation-narsa
+      - production
 
   pull_request:
     branches:
       - qa/evaluation-narsa
+      - production
       - new
 
   workflow_dispatch:
@@ -130,3 +132,11 @@ jobs:
             qa-out/frontend-server.log
             tests/js/test-results/
           retention-days: 30
+
+  publish:
+    needs: quality-and-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/production'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/cd.yml

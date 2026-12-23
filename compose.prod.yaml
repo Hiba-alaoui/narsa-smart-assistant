@@ -1,0 +1,22 @@
+name: narsa-smart-assistant
+services:
+  app:
+    image: ${NARSA_IMAGE:?Indiquer la référence de l’image à déployer}
+    env_file: .env
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Définir ADMIN_PASSWORD dans .env}
+      ADMIN_SECRET: ${ADMIN_SECRET:?Définir ADMIN_SECRET dans .env}
+      ALLOW_INSECURE_DEFAULTS: "false"
+      DATABASE_URL: sqlite:////state/narsa.db
+      BACKUP_DIR: /state/backups
+      PORTAL_URL: https://narsa.erraji.net
+      CORS_ORIGINS: https://narsa.erraji.net
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - narsa-data:/state
+    restart: unless-stopped
+volumes:
+  narsa-data:
+    external: true
+    name: narsa-smart-assistant_narsa-data
