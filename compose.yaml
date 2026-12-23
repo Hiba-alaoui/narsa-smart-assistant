@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    image: narsa-smart-assistant:local
+    env_file: .env
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Définir ADMIN_PASSWORD dans .env}
+      ADMIN_SECRET: ${ADMIN_SECRET:?Définir ADMIN_SECRET dans .env}
+      DATABASE_URL: sqlite:////state/narsa.db
+      BACKUP_DIR: /state/backups
+    ports:
+      - "127.0.0.1:${NARSA_PORT:-8001}:8000"
+    volumes:
+      - narsa-data:/state
+    restart: unless-stopped
+volumes:
+  narsa-data:

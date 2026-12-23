@@ -1,0 +1,15 @@
+**
+!requirements-docker.txt
+!backend/__init__.py
+!backend/app/**/*.py
+!backend/app/**/*.json
+!backend/data/documents/**/*.md
+!backend/data/documents/**/*.pdf
+!backend/data/forms/*.pdf
+!backend/data/train.csv
+!backend/models/*.joblib
+!backend/models/*.json
+!backend/models/sentence_transformer_model.txt
+!frontend/web/**
+**/.env*
+**/__pycache__

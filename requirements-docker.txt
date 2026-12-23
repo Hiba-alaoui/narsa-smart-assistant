@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+pydantic[email]
+python-multipart
+python-dotenv
+pandas
+numpy
+scikit-learn==1.9.0
+sentence-transformers
+joblib
+httpx
+piper-tts==1.9.2
+chromadb
+sqlalchemy
+requests
