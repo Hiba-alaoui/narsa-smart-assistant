@@ -30,3 +30,27 @@ NARSA_PORT permet de changer le port côté serveur. Le conteneur écoute sur 80
 Le volume narsa-data contient une nouvelle base SQLite et les sauvegardes.
 La base locale existante reste séparée. Pour arrêter en conservant les données,
 utiliser `docker compose down`. L’option `-v` supprime le volume.
+
+## Production sur server-03
+
+Utiliser compose.prod.yaml seul. Il reprend le projet Docker existant, le port
+local 8001 et le volume SQLite externe narsa-smart-assistant_narsa-data.
+Le démarrage échoue si ce volume manque. Garder .env sur la VM et vérifier
+que FORWARDED_ALLOW_IPS correspond à la passerelle du réseau Docker.
+
+Pour valider la configuration sans changer le site, utiliser l’image locale.
+
+```sh
+NARSA_IMAGE=narsa-smart-assistant:local docker compose -f compose.prod.yaml config -q
+```
+
+Pour déployer, exporter NARSA_IMAGE avec la référence GHCR exacte de la version
+validée, de préférence par digest. Authentifier Docker en lecture sur GHCR si
+nécessaire. Conserver la référence précédente et sauvegarder SQLite avant toute
+migration. Les commandes suivantes remplacent le service en ligne.
+
+```sh
+docker compose -f compose.prod.yaml pull app
+docker compose -f compose.prod.yaml up -d --no-build --wait --wait-timeout 180
+curl -fsS https://narsa.erraji.net/health
+```
