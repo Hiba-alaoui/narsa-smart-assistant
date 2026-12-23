@@ -1,11 +1,13 @@
-name: NARSA - Publication GHCR
+name: NARSA - Publication Docker Hub
 
 on:
   workflow_call:
+    secrets:
+      DOCKERHUB_TOKEN:
+        required: true
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   image:
@@ -18,7 +20,7 @@ jobs:
           persist-credentials: false
 
       - name: Définir la version
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}" >> "$GITHUB_ENV"
+        run: echo "IMAGE=medxd/narsa-smart-assistant:sha-${GITHUB_SHA}" >> "$GITHUB_ENV"
 
       - name: Construire l’image CPU
         run: |
@@ -42,11 +44,13 @@ jobs:
           docker logs narsa-test
           exit 1
 
-      - name: Publier la version testée sur GHCR
+      - name: Publier la version testée sur Docker Hub
         env:
-          GH_TOKEN: ${{ github.token }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          trap 'docker logout ghcr.io' EXIT
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username medxd --password-stdin
           docker push "$IMAGE"
           docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"

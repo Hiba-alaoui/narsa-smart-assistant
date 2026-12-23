@@ -44,8 +44,8 @@ Pour valider la configuration sans changer le site, utiliser l’image locale.
 NARSA_IMAGE=narsa-smart-assistant:local docker compose -f compose.prod.yaml config -q
 ```
 
-Pour déployer, exporter NARSA_IMAGE avec la référence GHCR exacte de la version
-validée, de préférence par digest. Authentifier Docker en lecture sur GHCR si
+Pour déployer, exporter NARSA_IMAGE avec la référence Docker Hub exacte de la version
+validée, de préférence par digest. Authentifier Docker en lecture sur Docker Hub si
 nécessaire. Conserver la référence précédente et sauvegarder SQLite avant toute
 migration. Les commandes suivantes remplacent le service en ligne.
 
@@ -54,3 +54,14 @@ docker compose -f compose.prod.yaml pull app
 docker compose -f compose.prod.yaml up -d --no-build --wait --wait-timeout 180
 curl -fsS https://narsa.erraji.net/health
 ```
+
+## Publication Docker Hub
+
+Créer le dépôt privé medxd/narsa-smart-assistant avant le premier envoi.
+Enregistrer un jeton Docker Hub dédié avec les droits de lecture et écriture
+dans le secret GitHub Actions DOCKERHUB_TOKEN. Le compte medxd est fixé dans
+cd.yml. Utiliser un jeton distinct en lecture seule sur la VM.
+
+Après validation de la CI sur un push vers production, le workflow publie
+medxd/narsa-smart-assistant:sha-<commit> et inscrit le digest dans le résumé.
+Le déploiement sur la VM reste manuel.
