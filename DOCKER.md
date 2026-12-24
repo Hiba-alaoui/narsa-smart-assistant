@@ -44,24 +44,55 @@ Pour valider la configuration sans changer le site, utiliser l’image locale.
 NARSA_IMAGE=narsa-smart-assistant:local docker compose -f compose.prod.yaml config -q
 ```
 
-Pour déployer, exporter NARSA_IMAGE avec la référence Docker Hub exacte de la version
-validée, de préférence par digest. Authentifier Docker en lecture sur Docker Hub si
-nécessaire. Conserver la référence précédente et sauvegarder SQLite avant toute
-migration. Les commandes suivantes remplacent le service en ligne.
+## Publication et déploiement depuis GitHub Actions
+
+Le workflow ci.yml appelle cd.yml sur un push vers production après les tests.
+Le secret DOCKERHUB_TOKEN permet au compte medxd de publier une image privée
+medxd/narsa-smart-assistant:sha-<commit>. Le job deploy reçoit le digest et
+les secrets SSH_PRIVATE_KEY, SERVER_HOST, SERVER_PORT et SERVER_USER.
+Sur la VM, utiliser un compte Docker Hub avec un jeton de lecture seule.
+
+La clé dédiée dans authorized_keys utilise restrict et la commande forcée
+/home/medxd/.narsa-deploy/ssh-entry.sh. Elle accepte uniquement check et
+deploy suivi du SHA Git complet et du digest sha256. Les empreintes de clé
+utilisateur et de serveur sont vérifiées dans les deux workflows SSH.
+Mettre à jour ces références lors d’une rotation de clés.
+
+La copie utilisée par la VM se trouve dans ~/.narsa-deploy (mode 700).
+Les changements des scripts, de compose.prod.yaml et de .env sont à installer
+séparément après revue. Les changements applicatifs passent par l’image.
+Depuis la racine du dépôt sur la VM, pour actualiser les scripts vérifiés :
 
 ```sh
-docker compose -f compose.prod.yaml pull app
-docker compose -f compose.prod.yaml up -d --no-build --wait --wait-timeout 180
-curl -fsS https://narsa.erraji.net/health
+install -m 700 deploy/*.sh ~/.narsa-deploy/
+install -m 600 compose.prod.yaml ~/.narsa-deploy/
 ```
 
-## Publication Docker Hub
+Le fichier .env privé du serveur est indépendant de celui du dépôt.
+Vérifier PRELOAD_MODELS=true et la passerelle FORWARDED_ALLOW_IPS.
+Le script vérifie la branche publique production, le digest et la révision
+avant de remplacer le conteneur. Un seul déploiement passe à la fois.
+Prévoir une courte coupure au redémarrage. Sous 3800 Mio libres, le
+téléchargement d’une nouvelle image est bloqué. Après succès, le nettoyage
+vise seulement les tags NARSA de la version de secours remplacée.
 
-Créer le dépôt privé medxd/narsa-smart-assistant avant le premier envoi.
-Enregistrer un jeton Docker Hub dédié avec les droits de lecture et écriture
-dans le secret GitHub Actions DOCKERHUB_TOKEN. Le compte medxd est fixé dans
-cd.yml. Utiliser un jeton distinct en lecture seule sur la VM.
+## Diagnostic et retour arrière
 
-Après validation de la CI sur un push vers production, le workflow publie
-medxd/narsa-smart-assistant:sha-<commit> et inscrit le digest dans le résumé.
-Le déploiement sur la VM reste manuel.
+```sh
+docker logs --tail 50 narsa-smart-assistant-app-1
+curl -fsS https://narsa.erraji.net/health
+df -h /
+```
+
+En cas d’échec au démarrage ou aux contrôles HTTP et modèles, le script
+relance l’image précédente et signale un échec à GitHub. Pour revenir
+manuellement à cette image depuis la VM :
+
+```sh
+~/.narsa-deploy/rollback.sh
+```
+
+La sauvegarde SQLite vérifiée se trouve dans /state/backups/before-*.db
+du volume persistant. Le retour arrière de l’image conserve les écritures.
+En cas de migration incompatible, examiner les données avant toute restauration
+manuelle. Les sauvegardes locales partagent le disque de la base.

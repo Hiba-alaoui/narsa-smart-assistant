@@ -5,6 +5,14 @@ on:
     secrets:
       DOCKERHUB_TOKEN:
         required: true
+      SSH_PRIVATE_KEY:
+        required: true
+      SERVER_HOST:
+        required: true
+      SERVER_USER:
+        required: true
+      SERVER_PORT:
+        required: true
 
 permissions:
   contents: read
@@ -14,6 +22,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -45,6 +55,7 @@ jobs:
           exit 1
 
       - name: Publier la version testée sur Docker Hub
+        id: push
         env:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
@@ -53,4 +64,39 @@ jobs:
           trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
           printf '%s' "$DOCKERHUB_TOKEN" | docker login --username medxd --password-stdin
           docker push "$IMAGE"
-          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          echo "$ref" >> "$GITHUB_STEP_SUMMARY"
+          echo "digest=${ref##*@}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: narsa-oracle-production
+    steps:
+      - name: Déployer sur Oracle et vérifier le site
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "${SSH_PRIVATE_KEY:?Secret SSH_PRIVATE_KEY absent}" | tr -d '\r' > "$dir/key"
+          unset SSH_PRIVATE_KEY
+          fingerprint=$(ssh-keygen -y -P '' -f "$dir/key" | ssh-keygen -lf - | awk '{print $2}')
+          if [[ "$fingerprint" != 'SHA256:EAp++hoiFks4KUsotIWwAx2VhyIq93Fce1t53f/+69Y' ]]; then
+            echo 'La clé fournie ne correspond pas à la clé de déploiement.'
+            exit 1
+          fi
+          echo 'narsa-vm ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF6LFNyE7ZQBHn+2kBFHJUoRYqwD0vVc9nVKo5tbVHlb' > "$dir/known_hosts"
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          ssh -F /dev/null -T -i "$dir/key" -p "${SERVER_PORT:?}" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o ServerAliveInterval=20 -o HostKeyAlias=narsa-vm -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$dir/known_hosts" \
+            -- "${SERVER_USER:?}@${SERVER_HOST:?}" "deploy $GITHUB_SHA $DIGEST"
