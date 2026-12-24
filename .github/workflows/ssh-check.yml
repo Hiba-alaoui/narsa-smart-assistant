@@ -1,0 +1,41 @@
+name: NARSA - Test SSH
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/evaluation-narsa]
+    paths: [.github/workflows/ssh-check.yml]
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Vérifier la clé et la connexion à la VM
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "${SSH_PRIVATE_KEY:?Secret SSH_PRIVATE_KEY absent}" | tr -d '\r' > "$dir/key"
+          unset SSH_PRIVATE_KEY
+          fingerprint=$(ssh-keygen -y -P '' -f "$dir/key" | ssh-keygen -lf - | awk '{print $2}')
+          if [[ "$fingerprint" != 'SHA256:EAp++hoiFks4KUsotIWwAx2VhyIq93Fce1t53f/+69Y' ]]; then
+            echo 'La clé fournie ne correspond pas à la clé de déploiement.'
+            exit 1
+          fi
+          echo 'narsa-vm ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF6LFNyE7ZQBHn+2kBFHJUoRYqwD0vVc9nVKo5tbVHlb' > "$dir/known_hosts"
+          reply=$(ssh -F /dev/null -T -i "$dir/key" -p "${SERVER_PORT:?}" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o HostKeyAlias=narsa-vm -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$dir/known_hosts" \
+            -- "${SERVER_USER:?}@${SERVER_HOST:?}" check)
+          [[ "$reply" == NARSA_SSH_OK ]]
+          echo 'NARSA_SSH_OK'
